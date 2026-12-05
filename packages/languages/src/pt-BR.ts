@@ -315,6 +315,26 @@ export default {
       speechRecognition: {
         defaultMic: 'Microfone padrão',
         unknownMic: 'Microfone desconhecido',
+        status: {
+          idle: 'Clique no microfone para ditar',
+          starting: 'Iniciando…',
+          listening: 'Ouvindo… fale agora',
+          heard: 'Ouvido:',
+          stopped: 'Ditado encerrado',
+        },
+        errors: {
+          permission: 'Permissão do microfone negada no navegador.',
+          microphone: 'Não foi possível usar o microfone selecionado.',
+          network:
+            'O serviço de reconhecimento de voz do navegador não respondeu (conexão). Tente novamente.',
+          noSpeech:
+            'Nenhuma fala detectada. Verifique se o microfone selecionado está captando som.',
+          language: 'Idioma não suportado pelo reconhecimento de voz.',
+          deviceUnsupported:
+            'Este navegador não permite escolher o microfone: será usado o microfone padrão do sistema.',
+          noTarget:
+            'Clique em um parágrafo ou em um arquivo da Área de Trabalho para ditar.',
+        },
       },
     },
     window: {
@@ -1177,10 +1197,6 @@ export default {
     },
     speech: {
       microphone: 'Nenhum microfone foi reconhecido pelo sistema!',
-      permission:
-        'Permissão do microfone negada. Libere o acesso ao microfone no navegador para usar a digitação por voz.',
-      noTarget:
-        'Clique em um parágrafo ou em um arquivo da Área de Trabalho para ditar.',
     },
     store: {
       contextWarning:

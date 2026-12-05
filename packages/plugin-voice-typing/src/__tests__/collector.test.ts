@@ -18,12 +18,18 @@ class FakeSR {
   running = false
   starts = 0
   results: any[] = []
+  /** track received by each start(track) call */
+  tracks: any[] = []
+  /** simulates browsers whose start() takes no track */
+  static rejectsTrack = false
 
   constructor() {
     FakeSR.instances.push(this)
   }
-  start() {
+  start(track?: any) {
+    if (track && FakeSR.rejectsTrack) throw new TypeError('no track argument')
     if (this.running) throw new Error('already started')
+    this.tracks.push(track)
     this.running = true
     this.results = []
     this.starts++
@@ -91,6 +97,9 @@ const setup = () => {
   emitter.on('entity-speech-interim', (e: any) => interims.push(e))
   const listening: boolean[] = []
   emitter.on('plugin-voice-is-listening', (v: boolean) => listening.push(v))
+  // what the modal shows
+  const statuses: any[] = []
+  emitter.on('plugin-voice-status', (v: any) => statuses.push(v))
 
   CollectorSet(emitter, stores, hooks)
 
@@ -101,7 +110,16 @@ const setup = () => {
     await new Promise((r) => setTimeout(r, 0))
   }
 
-  return { emitter, stores, hooks, toasts, interims, listening, start }
+  return {
+    emitter,
+    stores,
+    hooks,
+    toasts,
+    interims,
+    listening,
+    statuses,
+    start,
+  }
 }
 
 const now = vi.spyOn(Date, 'now')
@@ -113,6 +131,7 @@ const advance = (ms: number) => {
 
 beforeEach(() => {
   FakeSR.instances = []
+  FakeSR.rejectsTrack = false
   ;(window as any).SpeechRecognition = FakeSR
   devices = [{ kind: 'audioinput', deviceId: 'mic-1', label: 'USB' }]
   gum = []
@@ -122,7 +141,8 @@ beforeEach(() => {
       enumerateDevices: async () => devices,
       getUserMedia: async (c: any) => {
         gum.push(c)
-        return { getTracks: () => [{ stop() {} }] }
+        const track = { id: `track:${c.audio?.deviceId?.exact}`, stop() {} }
+        return { getTracks: () => [track], getAudioTracks: () => [track] }
       },
     },
   })
@@ -239,7 +259,7 @@ describe('voice typing session', () => {
 
     sr().fail('not-allowed')
 
-    expect(toasts).toEqual(['toast.speech.permission'])
+    expect(toasts).toEqual(['editor.tools.speechRecognition.errors.permission'])
     expect(sr().running).toBe(false)
     expect(listening).toEqual([true, false])
 
@@ -247,6 +267,87 @@ describe('voice typing session', () => {
     await start()
     expect(FakeSR.instances).toHaveLength(2)
     expect(sr().running).toBe(true)
+  })
+
+  it('feeds the chosen microphone to the recognizer (Web Speech ignores getUserMedia)', async () => {
+    const { start } = setup()
+
+    await start('mic-1')
+
+    expect(sr().tracks).toEqual([
+      expect.objectContaining({ id: 'track:mic-1' }),
+    ])
+
+    // restarts keep listening to the same microphone
+    sr().autoEnd()
+    expect(sr().tracks.at(-1)).toMatchObject({ id: 'track:mic-1' })
+  })
+
+  it('default microphone: starts without a track', async () => {
+    const { start } = setup()
+
+    await start()
+
+    expect(sr().tracks).toEqual([undefined])
+  })
+
+  it('falls back to the default microphone (with a notice) on older browsers', async () => {
+    FakeSR.rejectsTrack = true
+    const { start, statuses } = setup()
+
+    await start('mic-1')
+
+    expect(sr().running).toBe(true)
+    expect(sr().tracks).toEqual([undefined])
+    expect(statuses.at(-1)).toMatchObject({
+      state: 'listening',
+      notice: 'editor.tools.speechRecognition.errors.deviceUnsupported',
+    })
+  })
+
+  it('reports what is heard in the modal status', async () => {
+    const { start, statuses } = setup()
+
+    await start()
+    expect(statuses.map((s) => s.state)).toEqual(['starting', 'listening'])
+
+    sr().say('ola mun', false)
+    expect(statuses.at(-1)).toMatchObject({
+      state: 'listening',
+      heard: 'ola mun',
+    })
+
+    sr().say('ola mundo')
+    expect(statuses.at(-1)).toMatchObject({ heard: 'ola mundo' })
+  })
+
+  it('network error stops with a message instead of looping silently', async () => {
+    const { start, statuses, toasts } = setup()
+    await start()
+
+    sr().fail('network')
+
+    expect(sr().running).toBe(false)
+    expect(sr().starts).toBe(1)
+    expect(toasts).toEqual(['editor.tools.speechRecognition.errors.network'])
+    expect(statuses.at(-1)).toMatchObject({
+      state: 'error',
+      message: 'editor.tools.speechRecognition.errors.network',
+    })
+  })
+
+  it('long silence stops with a no-speech message after several restarts', async () => {
+    const { start, statuses, toasts } = setup()
+    await start()
+
+    for (let i = 0; i < 10 && sr().running; i++) sr().autoEnd()
+
+    expect(sr().running).toBe(false)
+    expect(toasts).toEqual(['editor.tools.speechRecognition.errors.noSpeech'])
+    expect(statuses.at(-1)).toMatchObject({
+      state: 'error',
+      message: 'editor.tools.speechRecognition.errors.noSpeech',
+    })
   })
 
   it('click toggles: second click stops', async () => {
@@ -343,6 +444,8 @@ describe('voice typing in the workspace (milkdown)', () => {
     sr().say('nada')
     sr().say('nada de novo')
 
-    expect(app.toasts).toEqual(['toast.speech.noTarget'])
+    expect(app.toasts).toEqual([
+      'editor.tools.speechRecognition.errors.noTarget',
+    ])
   })
 })

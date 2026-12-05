@@ -318,6 +318,25 @@ export default {
       speechRecognition: {
         defaultMic: 'Default microphone',
         unknownMic: 'Unknown microphone',
+        status: {
+          idle: 'Click the microphone to dictate',
+          starting: 'Starting…',
+          listening: 'Listening… speak now',
+          heard: 'Heard:',
+          stopped: 'Dictation stopped',
+        },
+        errors: {
+          permission: 'Microphone permission denied in the browser.',
+          microphone: 'Could not use the selected microphone.',
+          network:
+            'The browser speech recognition service did not respond (connection). Try again.',
+          noSpeech:
+            'No speech detected. Check that the selected microphone is picking up sound.',
+          language: 'Language not supported by speech recognition.',
+          deviceUnsupported:
+            'This browser cannot choose the microphone: the system default microphone will be used.',
+          noTarget: 'Click a paragraph or a Workspace file to dictate.',
+        },
       },
     },
     window: {
@@ -1169,9 +1188,6 @@ export default {
     },
     speech: {
       microphone: 'No microphone was recognized by the system!',
-      permission:
-        'Microphone permission denied. Allow microphone access in the browser to use voice typing.',
-      noTarget: 'Click a paragraph or a Workspace file to dictate.',
     },
     store: {
       contextWarning:

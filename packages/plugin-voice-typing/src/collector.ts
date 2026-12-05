@@ -18,21 +18,26 @@ type SR = {
   onresult: ((event: SREvent) => void) | null
   onend: (() => void) | null
   onerror: ((event: SRErrorEvent) => void) | null
-  start(): void
+  /** Chrome 135+: `start(audioTrack)` recognizes that track's audio */
+  start(track?: MediaStreamTrack): void
   stop(): void
 }
 
-// errors after which restarting is pointless (permission / no device)
-const FATAL_ERRORS = new Set([
-  'not-allowed',
-  'service-not-allowed',
-  'audio-capture',
-  'language-not-supported',
-])
+/** error code → i18n key (errors after which restarting is pointless) */
+const FATAL_ERRORS: Record<string, string> = {
+  'not-allowed': 'permission',
+  'service-not-allowed': 'permission',
+  'audio-capture': 'microphone',
+  'language-not-supported': 'language',
+  // the browser speech service is unreachable: restarting only loops
+  network: 'network',
+}
 
 // Chrome ends continuous sessions on silence (~5-10s) and after ~60s;
-// restart them unless they keep failing without hearing anything
+// restart them unless they keep ending without hearing anything
 const MAX_EMPTY_RESTARTS = 5
+
+const I18N = 'editor.tools.speechRecognition'
 
 export interface VoiceStartOptions {
   lang?: string
@@ -40,14 +45,28 @@ export interface VoiceStartOptions {
   deviceId?: string
 }
 
+/** shown in the voice typing modal (`plugin-voice-status`) */
+export interface VoiceStatus {
+  state: 'idle' | 'starting' | 'listening' | 'error'
+  /** i18n key (status or error message) */
+  message: string
+  /** what the recognizer is hearing (interim or last final phrase) */
+  heard?: string
+  /** a non fatal notice, e.g. the chosen microphone can't be used */
+  notice?: string
+}
+
 interface Session {
   recognition: SR
   stream: MediaStream | null
+  /** chosen microphone, fed directly to the recognizer */
+  track: MediaStreamTrack | null
   userStopped: boolean
   fatal: string | null
   emptyRestarts: number
   lastFinalTime: number
   warnedNoTarget: boolean
+  notice?: string
 }
 
 export const CollectorSet = (
@@ -67,6 +86,9 @@ export const CollectorSet = (
   })
 
   const toast = (key: string) => hooks.toast(hooks.i18n.t(key))
+
+  const status = (value: VoiceStatus) =>
+    emitter.emit('plugin-voice-status', value)
 
   /** where the next phrase goes: workspace cursor or focused chapter block */
   const resolveTarget = (): DictationTarget | null => {
@@ -99,7 +121,7 @@ export const CollectorSet = (
     return target
   }
 
-  const cleanup = (current: Session) => {
+  const cleanup = (current: Session, finalStatus?: VoiceStatus) => {
     if (session !== current) return
 
     session = null
@@ -110,6 +132,7 @@ export const CollectorSet = (
 
     hooks.project.utils().resetAllVisual()
     emitter.emit('plugin-voice-is-listening', false)
+    status(finalStatus ?? { state: 'idle', message: `${I18N}.status.stopped` })
   }
 
   const stop = () => {
@@ -125,6 +148,14 @@ export const CollectorSet = (
     cleanup(current)
   }
 
+  const listening = (current: Session, heard?: string) =>
+    status({
+      state: 'listening',
+      message: `${I18N}.status.listening`,
+      heard,
+      notice: current.notice,
+    })
+
   const onResult = (current: Session, event: SREvent) => {
     if (session !== current) return
 
@@ -132,6 +163,7 @@ export const CollectorSet = (
 
     const to = useTarget()
     let interim = ''
+    let lastFinal = ''
 
     for (let i = event.resultIndex; i < event.results.length; i++) {
       const result = event.results[i]
@@ -141,6 +173,7 @@ export const CollectorSet = (
         const now = Date.now()
         const gap = current.lastFinalTime ? now - current.lastFinalTime : 0
         current.lastFinalTime = now
+        lastFinal = transcript
 
         to?.final(transcript, gap)
       } else {
@@ -150,10 +183,39 @@ export const CollectorSet = (
 
     to?.interim(interim.trim())
 
+    // the modal shows what is heard even when there is nowhere to write it,
+    // so a working microphone is never mistaken for a broken one
+    listening(current, (interim || lastFinal).trim() || undefined)
+
     if (!to && !current.warnedNoTarget) {
       current.warnedNoTarget = true
-      toast('toast.speech.noTarget')
+      current.notice = `${I18N}.errors.noTarget`
+      listening(current, (interim || lastFinal).trim() || undefined)
+      toast(`${I18N}.errors.noTarget`)
     }
+  }
+
+  /**
+   * Web Speech always listens to the system default input device; opening
+   * the chosen microphone with getUserMedia does not change that (it only
+   * lit the "microphone in use" indicator while recognition heard another,
+   * often silent, device). Chrome 135+ accepts the track to recognize.
+   */
+  const begin = (current: Session) => {
+    if (current.track) {
+      try {
+        current.recognition.start(current.track)
+        return
+      } catch (e) {
+        // older browsers: start() takes no track
+        if (!(e instanceof TypeError)) throw e
+
+        current.track = null
+        current.notice = `${I18N}.errors.deviceUnsupported`
+      }
+    }
+
+    current.recognition.start()
   }
 
   const start = async (lang: string, deviceId?: string) => {
@@ -172,6 +234,8 @@ export const CollectorSet = (
       return
     }
 
+    status({ state: 'starting', message: `${I18N}.status.starting` })
+
     // enumerateDevices is async: checking a list that is still loading
     // always reported "no microphone" and dictation never started
     let microphones: MediaDeviceInfo[] = []
@@ -182,18 +246,19 @@ export const CollectorSet = (
 
     if (microphones.length === 0) {
       toast('toast.speech.microphone')
+      status({ state: 'error', message: `${I18N}.errors.microphone` })
       return
     }
 
     let stream: MediaStream | null = null
+    let track: MediaStreamTrack | null = null
 
-    // Web Speech has no device option: opening the chosen microphone makes
-    // Chrome use it as the active input
     if (deviceId && microphones.some((m) => m.deviceId === deviceId)) {
       try {
         stream = await navigator.mediaDevices.getUserMedia({
           audio: { deviceId: { exact: deviceId } },
         })
+        track = stream.getAudioTracks?.()[0] ?? null
       } catch {
         // fall back to the default microphone
       }
@@ -207,6 +272,7 @@ export const CollectorSet = (
     const current: Session = {
       recognition,
       stream,
+      track,
       userStopped: false,
       fatal: null,
       emptyRestarts: 0,
@@ -218,15 +284,13 @@ export const CollectorSet = (
     recognition.onresult = (event) => onResult(current, event)
 
     recognition.onerror = (event) => {
-      if (event?.error && FATAL_ERRORS.has(event.error)) {
-        current.fatal = event.error
-        toast(
-          event.error === 'audio-capture'
-            ? 'toast.speech.microphone'
-            : 'toast.speech.permission',
-        )
+      const key = event?.error ? FATAL_ERRORS[event.error] : undefined
+
+      if (key) {
+        current.fatal = key
+        toast(`${I18N}.errors.${key}`)
       }
-      // 'no-speech' / 'network' / 'aborted': onend decides about restarting
+      // 'no-speech' / 'aborted': onend decides about restarting
     }
 
     recognition.onend = () => {
@@ -234,17 +298,27 @@ export const CollectorSet = (
 
       target?.interim('')
 
-      const restart =
-        !current.userStopped &&
-        !current.fatal &&
-        current.emptyRestarts < MAX_EMPTY_RESTARTS
+      if (current.fatal)
+        return cleanup(current, {
+          state: 'error',
+          message: `${I18N}.errors.${current.fatal}`,
+        })
 
-      if (!restart) return cleanup(current)
+      if (current.userStopped) return cleanup(current)
+
+      // ended again and again without hearing anything
+      if (current.emptyRestarts >= MAX_EMPTY_RESTARTS) {
+        toast(`${I18N}.errors.noSpeech`)
+        return cleanup(current, {
+          state: 'error',
+          message: `${I18N}.errors.noSpeech`,
+        })
+      }
 
       current.emptyRestarts++
 
       try {
-        recognition.start()
+        begin(current)
       } catch {
         cleanup(current)
       }
@@ -254,13 +328,14 @@ export const CollectorSet = (
     useTarget()
 
     try {
-      recognition.start()
+      begin(current)
     } catch {
-      cleanup(current)
+      cleanup(current, { state: 'error', message: `${I18N}.errors.microphone` })
       return
     }
 
     emitter.emit('plugin-voice-is-listening', true)
+    listening(current)
   }
 
   // the plugin bus is mitt, which delivers a single argument: options come

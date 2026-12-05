@@ -6,47 +6,74 @@
     :initial="{ opacity: 0 }"
     :enter="{ opacity: 1 }"
     :delay="0"
-    class="flex z-50 bg-rgba-blur bg-theme-background-3 items-center justify-center absolute z-50 right-0 transform m-5 p-2 shadow-lg w-72 absolute transform -translate-y-1/2 top-1/2"
+    class="flex flex-col z-50 bg-rgba-blur bg-theme-background-3 absolute right-0 m-5 p-2 shadow-lg w-72 transform -translate-y-1/2 top-1/2"
   >
-    <div
-      :class="[listening ? 'bg-theme-background-3' : 'bg-theme-text-1']"
-      class="transition-colors rounded-full shadow-lg p-2 cursor-pointer flex-shrink-0"
-    >
-      <IconMicrophone
-        class="text-theme-background-1 transition-colors w-7 h-7 md:(w-8 h-8)"
-        @click.prevent.stop="
-          plugin.emit('plugin-voice-start', {
-            lang,
-            deviceId: selectedDeviceId,
-          })
-        "
-      />
-    </div>
-    <!-- min-w-0: flex items default to min-width:auto, so a long microphone
+    <div class="flex items-center justify-center w-full">
+      <div
+        :class="[listening ? 'bg-theme-background-3' : 'bg-theme-text-1']"
+        class="transition-colors rounded-full shadow-lg p-2 cursor-pointer flex-shrink-0"
+      >
+        <IconMicrophone
+          class="text-theme-background-1 transition-colors w-7 h-7 md:(w-8 h-8)"
+          @click.prevent.stop="
+            plugin.emit('plugin-voice-start', {
+              lang,
+              deviceId: selectedDeviceId,
+            })
+          "
+        />
+      </div>
+      <!-- min-w-0: flex items default to min-width:auto, so a long microphone
          name stretched the whole modal instead of being truncated -->
+      <div
+        class="flex items-end justify-between flex-col ml-5 flex-1 min-w-0 gap-1"
+      >
+        <div class="flex items-center justify-end w-full">
+          <IconClose
+            class="wb-icon w-8 h-8"
+            @click.prevent.stop="plugin.emit('plugin-voice-stop')"
+          />
+        </div>
+        <div class="flex w-full min-w-0">
+          <InputSelect
+            v-model="selectedMicLabel"
+            class="wb-text w-full min-w-0"
+            :arr="micLabels"
+          />
+        </div>
+        <div class="flex w-full min-w-0">
+          <InputSelect
+            v-model="lang"
+            class="wb-text w-full min-w-0"
+            :arr="VueI18nAllISO"
+          />
+        </div>
+      </div>
+    </div>
+    <!-- status: what is heard + errors, so a working microphone is never
+         mistaken for a broken one (and failures are not silent) -->
     <div
-      class="flex items-end justify-between flex-col ml-5 flex-1 min-w-0 gap-1"
+      class="mt-2 px-1 text-xs wb-text break-words"
+      role="status"
+      aria-live="polite"
     >
-      <div class="flex items-center justify-end w-full">
-        <IconClose
-          class="wb-icon w-8 h-8"
-          @click.prevent.stop="plugin.emit('plugin-voice-stop')"
-        />
-      </div>
-      <div class="flex w-full min-w-0">
-        <InputSelect
-          v-model="selectedMicLabel"
-          class="wb-text w-full min-w-0"
-          :arr="micLabels"
-        />
-      </div>
-      <div class="flex w-full min-w-0">
-        <InputSelect
-          v-model="lang"
-          class="wb-text w-full min-w-0"
-          :arr="VueI18nAllISO"
-        />
-      </div>
+      <p
+        :class="[
+          status.state === 'error' ? 'text-red-400' : 'opacity-75',
+          status.state === 'listening' ? 'animate-pulse' : '',
+        ]"
+      >
+        {{ t(status.message) }}
+      </p>
+      <p v-if="status.heard" class="mt-1 italic line-clamp-3">
+        <span class="opacity-60 not-italic">{{
+          t('editor.tools.speechRecognition.status.heard')
+        }}</span>
+        “{{ status.heard }}”
+      </p>
+      <p v-if="status.notice" class="mt-1 text-amber-400">
+        {{ t(status.notice) }}
+      </p>
     </div>
   </div>
 </template>
@@ -107,6 +134,22 @@
 
   const listening = ref<boolean>(false)
 
+  interface VoiceStatus {
+    state: 'idle' | 'starting' | 'listening' | 'error'
+    message: string
+    heard?: string
+    notice?: string
+  }
+
+  const status = ref<VoiceStatus>({
+    state: 'idle',
+    message: 'editor.tools.speechRecognition.status.idle',
+  })
+
+  const onStatus = (value: VoiceStatus) => {
+    status.value = value
+  }
+
   // plugin bus → app bus (text blocks listen on the app emitter)
   const onMutate = (obj: unknown) => {
     emitter.emit('entity-speech-recognition', obj)
@@ -131,6 +174,7 @@
     plugin.on('plugin-voice-mutate', onMutate)
     ;(plugin as unknown as MittLike).on('entity-speech-interim', onInterim)
     plugin.on('plugin-voice-is-listening', onListening)
+    plugin.on('plugin-voice-status', onStatus)
   })
 
   // the tool is opened/closed many times: don't pile up listeners
@@ -142,6 +186,7 @@
     const bus = plugin as unknown as MittLike
     bus.off?.('plugin-voice-mutate', onMutate)
     bus.off?.('entity-speech-interim', onInterim)
+    bus.off?.('plugin-voice-status', onStatus)
     bus.off?.('plugin-voice-is-listening', onListening)
   })
 </script>
