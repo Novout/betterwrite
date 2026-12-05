@@ -2,6 +2,10 @@
   <Listbox v-model="cmp" class="w-auto">
     <div>
       <ListboxButton
+        ref="button"
+        :title="String(cmp ?? '')"
+        @click="updateOptionsPosition"
+        @keydown="updateOptionsPosition"
         class="w-full py-2 pl-3 pr-10 text-left bg-theme-background-4 shadow-md cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-opacity-75 focus-visible:ring-white focus-visible:ring-offset-orange-300 focus-visible:ring-offset-2 focus-visible:border-indigo-500 sm:text-sm"
       >
         <span :class="[aside ? 'w-12' : '']" class="block truncate">{{
@@ -16,6 +20,7 @@
       >
         <ListboxOptions
           :class="[min ? 'max-h-28' : 'max-h-52']"
+          :style="optionsStyle"
           class="fixed max-w-60 overflow-y-auto py-1 mt-1 text-base bg-theme-background-4 rounded-md shadow-lg wb-scroll ring-1 ring-black ring-opacity-5 focus:outline-none sm:text-sm z-max"
         >
           <ListboxOption
@@ -41,6 +46,7 @@
                   fontFamily: font ? (it as string) : '',
                   width: widthItems ? `${widthItems}px` : '',
                 }"
+                :title="String(it)"
                 >{{ it }}</span
               >
               <span
@@ -69,7 +75,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed } from 'vue'
+  import { computed, ref } from 'vue'
 
   const props = defineProps({
     modelValue: {
@@ -99,6 +105,31 @@
       type: Number,
     },
   })
+
+  // options are `fixed` + `max-w-60` (15rem) and open aligned to the button's
+  // left edge: near the right edge of the screen they overflowed it
+  const OPTIONS_MAX_WIDTH = 240
+  const VIEWPORT_MARGIN = 8
+
+  const button = ref<{ $el?: HTMLElement } | HTMLElement | null>(null)
+  const optionsStyle = ref<Record<string, string>>({})
+
+  const updateOptionsPosition = () => {
+    const el =
+      button.value instanceof HTMLElement ? button.value : button.value?.$el
+    if (!el) return
+
+    const rect = el.getBoundingClientRect()
+    const overflows =
+      rect.left + OPTIONS_MAX_WIDTH > window.innerWidth - VIEWPORT_MARGIN
+
+    optionsStyle.value = overflows
+      ? {
+          right: `${Math.max(window.innerWidth - rect.right, VIEWPORT_MARGIN)}px`,
+          maxWidth: `${Math.min(OPTIONS_MAX_WIDTH, rect.right - VIEWPORT_MARGIN)}px`,
+        }
+      : {}
+  }
 
   const emit = defineEmits(['update:modelValue'])
   const cmp = computed({

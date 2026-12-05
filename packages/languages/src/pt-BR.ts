@@ -1177,6 +1177,10 @@ export default {
     },
     speech: {
       microphone: 'Nenhum microfone foi reconhecido pelo sistema!',
+      permission:
+        'Permissão do microfone negada. Libere o acesso ao microfone no navegador para usar a digitação por voz.',
+      noTarget:
+        'Clique em um parágrafo ou em um arquivo da Área de Trabalho para ditar.',
     },
     store: {
       contextWarning:

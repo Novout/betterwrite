@@ -1169,6 +1169,9 @@ export default {
     },
     speech: {
       microphone: 'No microphone was recognized by the system!',
+      permission:
+        'Microphone permission denied. Allow microphone access in the browser to use voice typing.',
+      noTarget: 'Click a paragraph or a Workspace file to dictate.',
     },
     store: {
       contextWarning:

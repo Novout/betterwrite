@@ -13,6 +13,7 @@ import {
   defaultValueCtx,
   Editor,
   editorViewOptionsCtx,
+  editorViewCtx,
 } from '@milkdown/core'
 import { listener, listenerCtx } from '@milkdown/plugin-listener'
 import { math } from './plugins/math/math-plugin'
@@ -380,7 +381,11 @@ export const PluginSchemasSet = (
 
     if (el && item) el.scrollTop = item.scrollHeight
 
-    emitter.emit('plugin-schemas-get-instance', { editor, file })
+    // `view` lets other plugins (voice typing) write into the workspace
+    // without depending on milkdown
+    const view = editor.action((ctx) => ctx.get(editorViewCtx))
+
+    emitter.emit('plugin-schemas-get-instance', { editor, file, view })
   }
 
   On.externals().PluginSchemasStart(emitter, [

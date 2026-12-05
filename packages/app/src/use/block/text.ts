@@ -168,9 +168,18 @@ export const useBlockText = ({
       if (id !== index.value) return
 
       // mostra o texto final acumulado + interim em itálico/opaco, sem salvar no store
-      input.value.innerHTML = base
-        ? `${base} <em style="opacity:0.45">${interim}</em>`
-        : `<em style="opacity:0.45">${interim}</em>`
+      // (interim vazio = fim do ditado: volta só ao texto confirmado)
+      if (!interim) {
+        input.value.innerHTML = base
+        return
+      }
+
+      const em = document.createElement('em')
+      em.style.opacity = '0.45'
+      em.textContent = interim // transcript is plain text, never markup
+
+      input.value.innerHTML = base ? `${base} ` : ''
+      input.value.appendChild(em)
     })
 
     emitter.on('entity-text-force-save', () => {

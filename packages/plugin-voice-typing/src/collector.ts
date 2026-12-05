@@ -1,6 +1,15 @@
 import { On } from 'better-write-plugin-core'
 import { PluginTypes } from 'better-write-types'
-import { computed, watch } from 'vue-demi'
+import {
+  DictationTarget,
+  DictationView,
+  entityTarget,
+  milkdownTarget,
+} from './targets'
+
+type SRResult = { isFinal: boolean; [index: number]: { transcript: string } }
+type SREvent = { resultIndex: number; results: ArrayLike<SRResult> }
+type SRErrorEvent = { error?: string }
 
 type SR = {
   lang: string
@@ -8,189 +17,260 @@ type SR = {
   interimResults: boolean
   onresult: ((event: SREvent) => void) | null
   onend: (() => void) | null
-  onerror: (() => void) | null
+  onerror: ((event: SRErrorEvent) => void) | null
   start(): void
   stop(): void
 }
 
-type SRResult = { isFinal: boolean; [index: number]: { transcript: string } }
-type SREvent = { resultIndex: number; results: SRResult[] & { length: number } }
+// errors after which restarting is pointless (permission / no device)
+const FATAL_ERRORS = new Set([
+  'not-allowed',
+  'service-not-allowed',
+  'audio-capture',
+  'language-not-supported',
+])
 
-// Minimum gap (ms) between final results to insert a period vs comma
-const GAP_PERIOD = 2000
-const GAP_COMMA = 700
+// Chrome ends continuous sessions on silence (~5-10s) and after ~60s;
+// restart them unless they keep failing without hearing anything
+const MAX_EMPTY_RESTARTS = 5
+
+export interface VoiceStartOptions {
+  lang?: string
+  /** MediaDeviceInfo.deviceId of the chosen microphone */
+  deviceId?: string
+}
+
+interface Session {
+  recognition: SR
+  stream: MediaStream | null
+  userStopped: boolean
+  fatal: string | null
+  emptyRestarts: number
+  lastFinalTime: number
+  warnedNoTarget: boolean
+}
 
 export const CollectorSet = (
   emitter: PluginTypes.PluginEmitter,
   stores: PluginTypes.PluginStores,
   hooks: PluginTypes.PluginHooks,
 ) => {
-  let recognition: SR | null = null
-  let activeStream: MediaStream | null = null
+  let session: Session | null = null
+  let target: DictationTarget | null = null
 
-  const stop = () => {
-    recognition?.stop()
-    recognition = null
-    activeStream?.getTracks().forEach((t) => t.stop())
-    activeStream = null
-    hooks.project.utils().resetAllVisual()
+  // workspace editor currently open (plugin-schemas)
+  let workspace: { view: DictationView; fileId?: string } | null = null
+
+  emitter.on('plugin-schemas-get-instance', (payload: any) => {
+    if (payload?.view)
+      workspace = { view: payload.view, fileId: payload.file?.id }
+  })
+
+  const toast = (key: string) => hooks.toast(hooks.i18n.t(key))
+
+  /** where the next phrase goes: workspace cursor or focused chapter block */
+  const resolveTarget = (): DictationTarget | null => {
+    if (stores.PROJECT.base === 'annotations') {
+      if (!workspace?.view.dom.isConnected) return null
+
+      const key = `milkdown:${workspace.fileId ?? ''}`
+      if (target?.key === key && target.valid()) return target
+
+      return milkdownTarget(workspace.view, workspace.fileId, stores)
+    }
+
+    const index = stores.EDITOR.actives.entity.index
+    const key = `entity:${stores.CONTEXT.id}:${index}`
+    if (target?.key === key && target.valid()) return target
+
+    return entityTarget(index, emitter, stores, hooks)
   }
 
-  On.externals().PluginVoiceStart(emitter, [
-    async (lang: string, deviceId?: string) => {
-      const { isSupported } = hooks.vueuse.core.useSpeechRecognition({
-        lang,
-        continuous: true,
-      })
-      const { audioInputs: microphones } = hooks.vueuse.core.useDevicesList()
+  const useTarget = (): DictationTarget | null => {
+    const next = resolveTarget()
 
-      if (!isSupported.value) {
-        hooks.toast(hooks.i18n.t('toast.generics.supported'))
-        return
+    if (next !== target) {
+      // moved somewhere else: finish the previous one, restart punctuation
+      target?.finish()
+      target = next
+      if (session) session.lastFinalTime = 0
+    }
+
+    return target
+  }
+
+  const cleanup = (current: Session) => {
+    if (session !== current) return
+
+    session = null
+    target?.finish()
+    target = null
+
+    current.stream?.getTracks().forEach((t) => t.stop())
+
+    hooks.project.utils().resetAllVisual()
+    emitter.emit('plugin-voice-is-listening', false)
+  }
+
+  const stop = () => {
+    const current = session
+    if (!current) return
+
+    current.userStopped = true
+    try {
+      current.recognition.stop()
+    } catch {}
+
+    // don't depend on `onend` arriving (it may not after errors)
+    cleanup(current)
+  }
+
+  const onResult = (current: Session, event: SREvent) => {
+    if (session !== current) return
+
+    current.emptyRestarts = 0
+
+    const to = useTarget()
+    let interim = ''
+
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const result = event.results[i]
+      const transcript = result[0]?.transcript ?? ''
+
+      if (result.isFinal) {
+        const now = Date.now()
+        const gap = current.lastFinalTime ? now - current.lastFinalTime : 0
+        current.lastFinalTime = now
+
+        to?.final(transcript, gap)
+      } else {
+        interim += transcript
       }
+    }
 
-      if (microphones.value.length === 0) {
-        hooks.toast(hooks.i18n.t('toast.speech.microphone'))
-        return
+    to?.interim(interim.trim())
+
+    if (!to && !current.warnedNoTarget) {
+      current.warnedNoTarget = true
+      toast('toast.speech.noTarget')
+    }
+  }
+
+  const start = async (lang: string, deviceId?: string) => {
+    // toggle off if already running
+    if (session) {
+      stop()
+      return
+    }
+
+    const SRCtor =
+      (window as any).SpeechRecognition ??
+      (window as any).webkitSpeechRecognition
+
+    if (!SRCtor) {
+      toast('toast.generics.supported')
+      return
+    }
+
+    // enumerateDevices is async: checking a list that is still loading
+    // always reported "no microphone" and dictation never started
+    let microphones: MediaDeviceInfo[] = []
+    try {
+      const devices = await navigator.mediaDevices?.enumerateDevices()
+      microphones = (devices ?? []).filter((d) => d.kind === 'audioinput')
+    } catch {}
+
+    if (microphones.length === 0) {
+      toast('toast.speech.microphone')
+      return
+    }
+
+    let stream: MediaStream | null = null
+
+    // Web Speech has no device option: opening the chosen microphone makes
+    // Chrome use it as the active input
+    if (deviceId && microphones.some((m) => m.deviceId === deviceId)) {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: { deviceId: { exact: deviceId } },
+        })
+      } catch {
+        // fall back to the default microphone
       }
+    }
 
-      // toggle off if already running
-      if (recognition) {
-        stop()
-        emitter.emit('plugin-voice-is-listening', false)
-        return
+    const recognition = new SRCtor() as SR
+    recognition.lang = lang
+    recognition.continuous = true
+    recognition.interimResults = true
+
+    const current: Session = {
+      recognition,
+      stream,
+      userStopped: false,
+      fatal: null,
+      emptyRestarts: 0,
+      lastFinalTime: 0,
+      warnedNoTarget: false,
+    }
+    session = current
+
+    recognition.onresult = (event) => onResult(current, event)
+
+    recognition.onerror = (event) => {
+      if (event?.error && FATAL_ERRORS.has(event.error)) {
+        current.fatal = event.error
+        toast(
+          event.error === 'audio-capture'
+            ? 'toast.speech.microphone'
+            : 'toast.speech.permission',
+        )
       }
+      // 'no-speech' / 'network' / 'aborted': onend decides about restarting
+    }
 
-      // force specific microphone via getUserMedia before starting SpeechRecognition
-      if (deviceId) {
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            audio: { deviceId: { exact: deviceId } },
-          })
-          activeStream = stream
-        } catch {
-          // ignore — fall through to default mic
-        }
+    recognition.onend = () => {
+      if (session !== current) return
+
+      target?.interim('')
+
+      const restart =
+        !current.userStopped &&
+        !current.fatal &&
+        current.emptyRestarts < MAX_EMPTY_RESTARTS
+
+      if (!restart) return cleanup(current)
+
+      current.emptyRestarts++
+
+      try {
+        recognition.start()
+      } catch {
+        cleanup(current)
       }
+    }
 
-      // melhoria 2: id reativo ao cursor
-      const id = computed(() => stores.EDITOR.actives.entity.index)
+    // mark where the dictation goes (chapter block highlight)
+    useTarget()
 
-      const getEntityBase = (entityId: number): string => {
-        const raw = stores.CONTEXT.entities[entityId]?.raw ?? ''
-        const emptyLine = hooks.env.emptyLine()
-        return raw === emptyLine ? '' : raw.trim()
-      }
-
-      let baseText = getEntityBase(id.value)
-      let accumulatedFinal = ''
-      let lastFinalTime = 0
-
-      // melhoria 2: quando o foco muda de entidade, salva o acumulado na antiga
-      // e reinicia o contexto para a nova
-      const stopIdWatch = watch(id, (newId, oldId) => {
-        if (newId === oldId) return
-
-        // confirma texto acumulado na entidade anterior
-        const committed = baseText
-          ? `${baseText} ${accumulatedFinal}`.trim()
-          : accumulatedFinal.trim()
-
-        if (committed) {
-          emitter.emit('plugin-voice-mutate', { id: oldId, result: committed })
-          stores.CONTEXT.entities[oldId].visual.warning = false
-        }
-
-        // reinicia para a nova entidade
-        baseText = getEntityBase(newId)
-        accumulatedFinal = ''
-        lastFinalTime = 0
-
-        stores.CONTEXT.entities[newId].visual.warning = true
-      })
-
-      // melhoria visual de qual entidade está sendo ditada
-      hooks.project.utils().resetAllVisual()
-      if (stores.CONTEXT.entities[id.value]) {
-        stores.CONTEXT.entities[id.value].visual.warning = true
-      }
-
-      // usa Web Speech API diretamente para controle total sobre interim e isFinal
-      const SRCtor =
-        (window as any).SpeechRecognition ??
-        (window as any).webkitSpeechRecognition
-      recognition = new SRCtor() as SR
-      recognition.lang = lang
-      recognition.continuous = true
-      recognition.interimResults = true // melhoria 5
-
-      recognition.onresult = (event: SREvent) => {
-        let interimTranscript = ''
-
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const transcript = event.results[i][0].transcript
-
-          if (event.results[i].isFinal) {
-            // melhoria 3: pontuação automática baseada na pausa
-            const now = Date.now()
-            const gap = lastFinalTime ? now - lastFinalTime : 0
-            lastFinalTime = now
-
-            let segment = transcript.trim()
-
-            if (gap >= GAP_PERIOD && accumulatedFinal) {
-              // pausa longa → ponto final
-              segment = '. ' + capitalize(segment)
-            } else if (gap >= GAP_COMMA && accumulatedFinal) {
-              // pausa curta → vírgula
-              segment = ', ' + segment
-            } else if (accumulatedFinal) {
-              segment = ' ' + segment
-            }
-
-            accumulatedFinal += segment
-          } else {
-            interimTranscript += transcript
-          }
-        }
-
-        // melhoria 1: append ao texto pré-existente
-        const fullFinal = baseText
-          ? `${baseText} ${accumulatedFinal}`.trim()
-          : accumulatedFinal.trim()
-
-        if (accumulatedFinal) {
-          emitter.emit('plugin-voice-mutate', {
-            id: id.value,
-            result: fullFinal,
-          })
-        }
-
-        // melhoria 5: exibe interim no DOM sem salvar no store
-        if (interimTranscript) {
-          ;(emitter.emit as (...a: any[]) => void)('entity-speech-interim', {
-            id: id.value,
-            base: fullFinal,
-            interim: interimTranscript.trim(),
-          })
-        }
-      }
-
-      recognition.onend = () => {
-        emitter.emit('plugin-voice-is-listening', false)
-        stopIdWatch()
-        hooks.project.utils().resetAllVisual()
-      }
-
-      recognition.onerror = () => {
-        emitter.emit('plugin-voice-is-listening', false)
-        stopIdWatch()
-        hooks.project.utils().resetAllVisual()
-        recognition = null
-      }
-
+    try {
       recognition.start()
-      emitter.emit('plugin-voice-is-listening', true)
+    } catch {
+      cleanup(current)
+      return
+    }
+
+    emitter.emit('plugin-voice-is-listening', true)
+  }
+
+  // the plugin bus is mitt, which delivers a single argument: options come
+  // as one object (`emit(name, lang, deviceId)` silently lost the device)
+  On.externals().PluginVoiceStart(emitter, [
+    (options: VoiceStartOptions | string) => {
+      const { lang, deviceId } =
+        typeof options === 'string' ? { lang: options } : (options ?? {})
+
+      void start(lang ?? navigator.language, deviceId)
     },
     () => {},
   ])
@@ -198,12 +278,8 @@ export const CollectorSet = (
   On.externals().PluginVoiceStop(emitter, [
     () => {
       stop()
-      emitter.emit('plugin-voice-is-listening', false)
       stores.ABSOLUTE.tools.speechRecognition = false
     },
     () => {},
   ])
 }
-
-const capitalize = (s: string): string =>
-  s.length === 0 ? s : s[0].toUpperCase() + s.slice(1)
