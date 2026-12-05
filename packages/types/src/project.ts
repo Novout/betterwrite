@@ -26,6 +26,11 @@ export interface ProjectState {
   summary: Record<any, any>
   chapters: Array<ContextState>
   pageLoaded: ID<string>
+  /**
+   * id of the workspace (milkdown) file open when the project was saved;
+   * undefined when the user was on a chapter. Reopened on load.
+   */
+  schemaLoaded?: ID<string>
   scrollLoaded: number
   offsetLoaded: number
   bw: ProjectStateBetterWrite

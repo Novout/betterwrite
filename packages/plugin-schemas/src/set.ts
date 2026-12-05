@@ -46,9 +46,13 @@ export const PluginSchemasSet = (
   const reset = (force: boolean = false) => {
     document.querySelector('.milkdown')?.remove()
 
-    if (force)
+    if (force) {
       stores.PROJECT.base =
         stores.PROJECT.type === 'only-annotations' ? 'annotations' : 'chapter'
+
+      // the open file was deleted (or its folder): nothing to reopen
+      stores.PROJECT.schemaLoaded = undefined
+    }
   }
 
   const setFile = (id: ID<string>, value: any) => {
@@ -224,6 +228,8 @@ export const PluginSchemasSet = (
     reset()
 
     stores.PROJECT.base = 'annotations'
+    // reopened on the next load (reload / app restart)
+    stores.PROJECT.schemaLoaded = file.id
     stores.HISTORY.addBar(hooks.factory.history().bar().schema(file))
 
     await nextTick

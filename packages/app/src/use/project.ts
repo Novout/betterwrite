@@ -192,10 +192,20 @@ export const useProject = () => {
 
     utils().resetAllVisual()
 
-    if (PROJECT.type === 'only-annotations') {
-      plugin.emit('plugin-schemas-start', {
-        target: PROJECT.schemas[0].folders[0].files[0],
-      })
+    // reopen the workspace (milkdown) file that was open before closing;
+    // annotation-only projects fall back to their first file
+    const files = PROJECT.schemas.flatMap((schema) =>
+      schema.folders.flatMap((folder) => folder.files),
+    )
+    const schemaFile =
+      files.find(({ id }) => id === PROJECT.schemaLoaded) ??
+      (PROJECT.type === 'only-annotations' ? files[0] : undefined)
+
+    if (schemaFile) {
+      plugin.emit('plugin-schemas-start', { target: schemaFile })
+    } else {
+      // file no longer exists (or none was open): stay on the chapter
+      PROJECT.schemaLoaded = undefined
     }
 
     ABSOLUTE.project.tutorial = !localStorage.getItem('tutorial')

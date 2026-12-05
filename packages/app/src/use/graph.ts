@@ -57,6 +57,8 @@ export const useGraph = () => {
         })
 
         PROJECT.base = 'chapter'
+        // back on a chapter: nothing to reopen in the workspace
+        PROJECT.schemaLoaded = undefined
 
         PROJECT.pageLoaded = page.id
 
@@ -117,6 +119,7 @@ export const useGraph = () => {
 
   const base = () => {
     PROJECT.base = 'chapter'
+    PROJECT.schemaLoaded = undefined
   }
 
   return { to, load, normalize, base, utils }

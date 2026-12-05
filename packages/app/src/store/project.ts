@@ -33,6 +33,7 @@ export const useProjectStore = defineStore('project', {
       summary: {},
       chapters: [],
       pageLoaded: useUtils().id().uuidv4(),
+      schemaLoaded: undefined,
       scrollLoaded: 0,
       offsetLoaded: 0,
       pdf: {
@@ -91,6 +92,7 @@ export const useProjectStore = defineStore('project', {
         payload.type === 'only-annotations' ? 'annotations' : 'chapter'
       this.subject = payload.subject
       this.pageLoaded = payload.pageLoaded
+      this.schemaLoaded = payload.schemaLoaded
       this.externalProvider = payload.externalProvider
       this.scrollLoaded = payload.scrollLoaded
       this.offsetLoaded = payload.offsetLoaded
