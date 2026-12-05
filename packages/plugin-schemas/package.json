@@ -23,7 +23,8 @@
     "lodash.debounce": "^4.0.8",
     "remark-math": "^6.0.0",
     "tippy.js": "^6.3.7",
-    "vue-demi": "latest"
+    "vue-demi": "latest",
+    "drauu": "0.4.3"
   },
   "peerDependencies": {
     "@milkdown/core": "^7.23.0",

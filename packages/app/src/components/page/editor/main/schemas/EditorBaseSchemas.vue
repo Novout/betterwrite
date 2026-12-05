@@ -28,6 +28,13 @@
         <HeroIcon class="wb-icon" @click="onImageInput">
           <IconImage class="w-5.5 h-5.5 md:(w-6 h-6)" />
         </HeroIcon>
+        <HeroIcon
+          class="wb-icon"
+          :title="t('editor.schemas.drawing.insert')"
+          @click="call(insertDrawingCommand.key)"
+        >
+          <IconDraw class="w-5.5 h-5.5 md:(w-6 h-6)" />
+        </HeroIcon>
         <div class="flex items-center ml-5 md:(ml-10)">
           <HeroIcon class="wb-icon" @click="onGetMarkdown()">
             <IconExport class="w-5 h-5 md:(w-6 h-6)" />
@@ -44,6 +51,7 @@
 
 <script setup lang="ts">
   import { usePlugin } from 'better-write-plugin-core'
+  import { insertDrawingCommand } from 'better-write-plugin-schemas'
   import { onBeforeUnmount, onMounted, ref } from 'vue'
   import { callCommand } from '@milkdown/utils'
   import type { CmdKey, Editor } from '@milkdown/core'

@@ -842,6 +842,23 @@ export default {
         file: 'New File',
         folder: 'New Folder',
       },
+      drawing: {
+        insert: 'Insert drawing',
+        edit: 'Edit drawing',
+        done: 'Done',
+        pen: 'Pen',
+        line: 'Line',
+        rectangle: 'Rectangle',
+        ellipse: 'Ellipse',
+        eraser: 'Eraser',
+        undo: 'Undo',
+        redo: 'Redo',
+        clear: 'Clear',
+        size: 'Thickness',
+        height: 'Height',
+        empty: 'Double-click to draw',
+        heights: { small: 'S', medium: 'M', large: 'L' },
+      },
       theme: {
         placeholder: 'Type / to open commands...',
         tags: {

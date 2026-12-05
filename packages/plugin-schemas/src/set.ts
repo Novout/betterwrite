@@ -16,6 +16,7 @@ import {
 } from '@milkdown/core'
 import { listener, listenerCtx } from '@milkdown/plugin-listener'
 import { math } from './plugins/math/math-plugin'
+import { drawing, drawingConfig } from './plugins/drawing/drawing-plugin'
 import { clipboard } from '@milkdown/plugin-clipboard'
 import { block } from '@milkdown/plugin-block'
 import { history } from '@milkdown/plugin-history'
@@ -278,6 +279,21 @@ export const PluginSchemasSet = (
           view: slashPluginView,
         })
 
+        const label = (key: string) =>
+          hooks.i18n.t(`editor.schemas.drawing.${key}`)
+
+        ctx.update(drawingConfig.key, (prev) => ({
+          ...prev,
+          heights: [
+            { label: label('heights.small'), value: 240 },
+            { label: label('heights.medium'), value: 400 },
+            { label: label('heights.large'), value: 600 },
+          ],
+          labels: Object.fromEntries(
+            Object.keys(prev.labels).map((key) => [key, label(key)]),
+          ) as typeof prev.labels,
+        }))
+
         if (Object.keys(file.milkdownData).length !== 0) {
           ctx.set(defaultValueCtx, {
             type: 'json',
@@ -332,6 +348,8 @@ export const PluginSchemasSet = (
       })
       .use(listener)
       .use(commonmark)
+      // drawing block (canvas) for the workspace / annotations editor
+      .use(drawing)
       .use(math)
       .use(clipboard)
       .use(block)

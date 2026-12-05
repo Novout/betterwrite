@@ -846,6 +846,23 @@ export default {
         file: 'Novo Arquivo',
         folder: 'Nova Pasta',
       },
+      drawing: {
+        insert: 'Inserir desenho',
+        edit: 'Editar desenho',
+        done: 'Concluir',
+        pen: 'Caneta',
+        line: 'Linha',
+        rectangle: 'Retângulo',
+        ellipse: 'Elipse',
+        eraser: 'Borracha',
+        undo: 'Desfazer',
+        redo: 'Refazer',
+        clear: 'Limpar',
+        size: 'Espessura',
+        height: 'Altura',
+        empty: 'Clique duas vezes para desenhar',
+        heights: { small: 'P', medium: 'M', large: 'G' },
+      },
       theme: {
         placeholder: 'Digite / para abrir comandos...',
         tags: {
