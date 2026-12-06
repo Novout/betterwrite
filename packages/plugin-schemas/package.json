@@ -1,6 +1,6 @@
 {
   "name": "better-write-plugin-schemas",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "author": "Novout",
   "license": "MIT",
   "main": "dist/index.js",
@@ -17,14 +17,14 @@
     "README.md"
   ],
   "dependencies": {
-    "better-write-plugin-core": "^1.4.1",
-    "better-write-types": "^1.4.1",
+    "better-write-plugin-core": "^1.4.2",
+    "better-write-types": "^1.4.2",
+    "drauu": "0.4.3",
     "katex": "^0.16.25",
     "lodash.debounce": "^4.0.8",
     "remark-math": "^6.0.0",
     "tippy.js": "^6.3.7",
-    "vue-demi": "latest",
-    "drauu": "0.4.3"
+    "vue-demi": "latest"
   },
   "peerDependencies": {
     "@milkdown/core": "^7.23.0",
