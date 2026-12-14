@@ -22,6 +22,8 @@ overrides:
 # and pnpm 11+ fails on unlisted ones); all of them already ran under pnpm 8
 allowBuilds:
   "@parcel/watcher": true # native file watcher (dev / watch)
-  esbuild: true # native binary used by tsup and Vite
   nx: true # project graph for `lerna run` (Nx cache)
   vue-demi: true # selects the Vue 3 build for the plugins
+permissions:
+  tsdown:
+    skills: false

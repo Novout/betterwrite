@@ -15,7 +15,7 @@
   "scripts": {
     "test:dev": "vitest",
     "test": "vitest run --coverage",
-    "build": "tsup"
+    "build": "tsdown"
   },
   "dependencies": {
     "better-write-types": "^1.4.2"

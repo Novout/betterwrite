@@ -62,7 +62,7 @@ pnpm lint
 
 Requires a `.env.local` file in `packages/app/` — copy from `.env.example`.
 
-Node 16+ and pnpm 8+ required.
+Node 22.18+ (or 24.11+) and pnpm 12+ required. Packages are built with **tsdown**; each `packages/*/tsdown.config.mts` calls the shared `tsdown.base.mts` at the root.
 
 ## Coding Conventions
 

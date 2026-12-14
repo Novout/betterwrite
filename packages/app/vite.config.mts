@@ -165,7 +165,7 @@ export default ({ mode }: any) => {
       outDir: resolve(__dirname, 'dist/render'),
       emptyOutDir: true,
       chunkSizeWarningLimit: 4000, // pdfmake
-      minify: 'esbuild',
+      minify: 'oxc',
       rolldownOptions: {
         transform: {
           inject: stdlibInject,
