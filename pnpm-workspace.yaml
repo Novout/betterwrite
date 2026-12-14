@@ -1,8 +1,27 @@
 packages:
   - "packages/*"
 
+# pnpm 11+: every setting lives here (`.npmrc` is auth/registry only and the
+# `pnpm` field of package.json is no longer read)
+
 shamefullyHoist: true
 ignoreWorkspaceRootCheck: true
 strictPeerDependencies: false
 autoInstallPeers: true
 resolutionMode: highest
+
+# pnpm 9+ only links workspace packages referenced with `workspace:`; the
+# packages here depend on each other by version, so keep linking them locally
+linkWorkspacePackages: true
+
+# single Vue copy for the app and the plugins (moved from package.json#pnpm)
+overrides:
+  vue: 3.5.45
+
+# dependencies allowed to run install scripts (pnpm 10+ blocks them by default
+# and pnpm 11+ fails on unlisted ones); all of them already ran under pnpm 8
+allowBuilds:
+  "@parcel/watcher": true # native file watcher (dev / watch)
+  esbuild: true # native binary used by tsup and Vite
+  nx: true # project graph for `lerna run` (Nx cache)
+  vue-demi: true # selects the Vue 3 build for the plugins
