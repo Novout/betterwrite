@@ -10,6 +10,10 @@ declare module '*.vue' {
 
 interface ImportMetaEnv {
   readonly VITE_APP_TITLE: string
+  // Google AdSense (empty = no ads, no script)
+  readonly VITE_ADSENSE_CLIENT?: string
+  readonly VITE_ADSENSE_SLOT_LEFT?: string
+  readonly VITE_ADSENSE_SLOT_RIGHT?: string
   readonly VITE_PROJECT_EMPTY: string
   readonly VITE_LOCAL_STORAGE: string
   readonly VITE_EMPTY_LINE: string

@@ -311,6 +311,9 @@ export default {
         substitutions: 'Substituições',
       },
     },
+    ads: {
+      label: 'Publicidade',
+    },
     tools: {
       speechRecognition: {
         defaultMic: 'Microfone padrão',

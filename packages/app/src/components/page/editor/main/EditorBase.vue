@@ -1,5 +1,6 @@
 <template>
   <div
+    id="editor-base"
     ref="main"
     class="flex flex-col wb-edit bg-theme-editor-background hover:bg-theme-editor-background-hover active:bg-theme-editor-background-active"
     :class="[

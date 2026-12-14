@@ -314,6 +314,9 @@ export default {
         substitutions: 'Substitutions',
       },
     },
+    ads: {
+      label: 'Advertisement',
+    },
     tools: {
       speechRecognition: {
         defaultMic: 'Default microphone',

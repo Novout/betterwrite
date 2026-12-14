@@ -21,8 +21,11 @@
     <EditorBaseHeader />
     <section class="flex flex-col md:flex-row w-full">
       <EditorAside />
-      <main class="flex justify-center w-full">
+      <main id="editor-main" class="relative flex justify-center w-full">
+        <!-- ads only in the background gutters beside the editor -->
+        <EditorAdsGutter side="left" />
         <EditorBase />
+        <EditorAdsGutter side="right" />
       </main>
     </section>
   </section>

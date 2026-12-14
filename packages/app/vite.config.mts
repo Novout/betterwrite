@@ -15,6 +15,7 @@ import viteChecker from 'vite-plugin-checker'
 import {
   stdlibInject,
   viteFixWindiPreflight,
+  viteAdsTxt,
   viteStdlib,
 } from './scripts/vite.mts'
 import { FontaineTransform as CSSFontaine } from 'fontaine'
@@ -66,6 +67,7 @@ export default ({ mode }: any) => {
         resolvers: [HeadlessUiResolver()],
       }),
       viteFixWindiPreflight(),
+      viteAdsTxt(process.env.VITE_ADSENSE_CLIENT),
       windiCSS(),
       CSSFontaine.vite({
         fallbacks: [
