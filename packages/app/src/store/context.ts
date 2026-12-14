@@ -38,6 +38,7 @@ export const useContextStore = defineStore('context', {
       entities: [],
       createdAt: useFormat().actually('iso'),
       updatedAt: useFormat().actually('iso'),
+      version: undefined,
     }
   },
   actions: {
@@ -59,7 +60,9 @@ export const useContextStore = defineStore('context', {
 
       useHistoryStore().addBar(useFactory().history().bar().chapter(context))
 
-      this.$state = context
+      // $state is merged (Object.assign): optional keys missing from the
+      // chapter would otherwise keep the previous chapter's value
+      this.$state = { version: undefined, ...context }
 
       if (options.restoreScroll === false) cancelEditorScrollRestore()
       else restoreEditorScroll(context.scrollTop ?? 0)

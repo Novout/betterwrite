@@ -55,6 +55,11 @@ export type ContextState = {
   updatedAt: string
   /** editor scroll position, restored when the chapter is opened again */
   scrollTop?: number
+  /**
+   * name of the version currently in the chapter (Drafts): the draft that was
+   * applied, or the name given to the active item. Not the chapter heading.
+   */
+  version?: string
 }
 
 export interface ContextLoadOptions {

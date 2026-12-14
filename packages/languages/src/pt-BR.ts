@@ -789,7 +789,6 @@ export default {
       add: 'Salvar o capítulo atual como rascunho',
       empty: 'Nenhum rascunho deste capítulo ainda.',
       unchanged: 'O capítulo não mudou desde o último rascunho.',
-      beforeApply: 'antes de aplicar rascunho',
       confirmDelete: 'Excluir o rascunho "{name}"? Esta ação não pode ser desfeita.',
       confirmReset:
         'Recomeçar o rascunho "{name}"? Todo o conteúdo dele será apagado, mantendo só o título.',

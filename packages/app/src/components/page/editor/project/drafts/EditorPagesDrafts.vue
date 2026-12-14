@@ -103,7 +103,7 @@
 
 <script setup lang="ts">
   import { useProjectStore } from '@/store/project'
-  import { chapterName, useCreativeType } from '@/use/type/creative'
+  import { activeName, chapterName, useCreativeType } from '@/use/type/creative'
   import { useI18n } from 'vue-i18n'
   import { useContextStore } from '@/store/context'
   import { useAbsoluteStore } from '@/store/absolute'
@@ -126,7 +126,7 @@
     const page = selected.value ?? CONTEXT.$state
 
     return {
-      title: selected.value ? page.title : chapterName(page),
+      title: selected.value ? page.title : activeName(page),
       entities: page.entities,
     }
   })

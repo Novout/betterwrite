@@ -46,9 +46,7 @@
       >
         <IconReload class="w-5 h-5" />
       </ButtonSet>
-      <!-- the chapter name is its heading (edited in the editor itself) -->
       <ButtonSet
-        v-if="!main"
         :title="t('editor.drafts.rename')"
         :aria-label="t('editor.drafts.rename')"
         @mousedown.prevent
@@ -70,7 +68,7 @@
 
 <script setup lang="ts">
   import { ContextState } from 'better-write-types'
-  import { chapterName, useCreativeType } from '@/use/type/creative'
+  import { activeName, useCreativeType } from '@/use/type/creative'
   import { computed, ref, nextTick } from 'vue'
   import { useI18n } from 'vue-i18n'
 
@@ -100,9 +98,9 @@
   /** text being typed (the stored title only changes on commit) */
   const draft = ref<string>('')
 
-  /** the active chapter shows its heading, drafts their own (editable) title */
+  /** active item: its version name (else the chapter heading); drafts: their title */
   const title = computed(() =>
-    props.main ? chapterName(props.page) : props.page.title,
+    props.main ? activeName(props.page) : props.page.title,
   )
 
   const start = async () => {

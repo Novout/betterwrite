@@ -26,6 +26,11 @@ export const chapterName = (page: Pick<ContextState, 'entities' | 'title'>) =>
   // internal titles look like "Capítulo 1 | 2026-12-14T19:56:16.854Z"
   page.title.replace(/\s*\|\s*\d{4}-\d{2}-\d{2}T[\d:.]+Z?/g, '').trim()
 
+/** name shown for the active item: its version name, else the chapter heading */
+export const activeName = (
+  page: Pick<ContextState, 'entities' | 'title' | 'version'>,
+) => page.version?.trim() || chapterName(page)
+
 const sameContent = (a: Entity[], b: Entity[]) =>
   JSON.stringify(a.map((e) => [e.type, e.raw])) ===
   JSON.stringify(b.map((e) => [e.type, e.raw]))
@@ -56,6 +61,10 @@ export const useCreativeType = () => {
     }
   }
 
+  /** a name for a copy of the active item ("<name> — <date>") */
+  const copyName = (iso: string) =>
+    `${activeName(CONTEXT.$state)} — ${date(iso)}`
+
   const draft = () => {
     const get = (page: ContextState) => {
       return PROJECT.creative.drafts.find((p) => page === p) as ContextState
@@ -78,7 +87,7 @@ export const useCreativeType = () => {
 
       PROJECT.creative.drafts.unshift({
         id: CONTEXT.$state.id,
-        title: `${chapterName(CONTEXT.$state)} — ${date(created)}`,
+        title: copyName(created),
         entities,
         createdAt: created,
         updatedAt: created,
@@ -139,12 +148,11 @@ export const useCreativeType = () => {
 
       const swapped = now()
 
-      // current content becomes a draft (independent copy)
+      // current content becomes a draft (independent copy) and keeps the
+      // name it had as the active item
       const previous: ContextState = {
         id: chapter.id,
-        title: `${chapterName(CONTEXT.$state)} — ${date(swapped)} (${t(
-          'editor.drafts.beforeApply',
-        )})`,
+        title: CONTEXT.$state.version?.trim() || copyName(swapped),
         entities: snapshot(CONTEXT.$state.entities),
         createdAt: swapped,
         updatedAt: swapped,
@@ -153,9 +161,11 @@ export const useCreativeType = () => {
       remove(page, false)
       PROJECT.creative.drafts.unshift(previous)
 
-      // the chapter keeps its own id/title/dates: only the content changes
+      // the chapter keeps its own id/title/dates: the content changes and the
+      // active item takes the name of the applied draft
       const applied: ContextState = {
         ...chapter,
+        version: page.title,
         entities: snapshot(page.entities),
         updatedAt: swapped,
       }
@@ -174,8 +184,12 @@ export const useCreativeType = () => {
       if (!value) return
 
       if (main) {
-        CONTEXT.$state.title = value
-        CONTEXT.$state.updatedAt = now()
+        // version name of the chapter (its heading/internal title stay as is)
+        if (activeName(CONTEXT.$state) === value) return
+
+        const chapter = PROJECT.chapters.find((p) => p.id === CONTEXT.id)
+        if (chapter) chapter.version = value
+        CONTEXT.$state.version = value
 
         toast.success(t('toast.generics.successUpdated'))
 

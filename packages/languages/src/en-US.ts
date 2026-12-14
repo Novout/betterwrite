@@ -786,7 +786,6 @@ export default {
       add: 'Save the current chapter as a draft',
       empty: 'No drafts of this chapter yet.',
       unchanged: 'The chapter has not changed since the last draft.',
-      beforeApply: 'before applying draft',
       confirmDelete: 'Delete the draft "{name}"? This cannot be undone.',
       confirmReset:
         'Restart the draft "{name}"? All its content will be erased, keeping only the title.',
