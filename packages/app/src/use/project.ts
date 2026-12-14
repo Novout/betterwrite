@@ -57,14 +57,18 @@ export const useProject = () => {
   const { t } = useI18n()
 
   const external = () => {
-    const n = async (type: ProjectType, skipAlert: boolean = false) => {
+    const n = async (
+      type: ProjectType,
+      skipAlert: boolean = false,
+      name?: string,
+    ) => {
       if (CONTEXT.entities.length > 0) {
         if (!skipAlert && !confirm(t('toast.project.createAlert'))) return
       }
 
       PROJECT.new(
         {
-          name: t('editor.aside.project.new.content.name'),
+          name: name?.trim() || t('editor.aside.project.new.content.name'),
           version: t('editor.aside.project.new.content.version'),
           creator: t('editor.aside.project.new.content.creator'),
           subject: t('editor.aside.project.new.content.subject'),

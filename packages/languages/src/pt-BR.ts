@@ -6,6 +6,9 @@ export default {
       description2: 'betterwrite.io ',
       description3:
         'oferece estilos de projeto para que possa adaptar às suas necessidades como preferir.',
+      name: {
+        label: 'Nome do projeto',
+      },
       blank: {
         title: 'Comum',
         description:

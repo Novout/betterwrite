@@ -6,6 +6,9 @@ export default {
       description2: 'betterwrite.io ',
       description3:
         'offers design styles so you can adapt to your needs as you prefer.',
+      name: {
+        label: 'Project name',
+      },
       blank: {
         title: 'Blank',
         description:
@@ -109,7 +112,7 @@ export default {
           name: 'The name of the document',
           subject: 'The subject of the document',
           producer: 'Producer / Publisher of the document',
-          keywords: 'Palavras-Chave do Documento',
+          keywords: 'Document keywords',
         },
       },
     },

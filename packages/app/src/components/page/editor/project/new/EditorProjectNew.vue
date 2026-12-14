@@ -11,6 +11,22 @@
           }}<b>{{ t('editor.new.description2') }}</b
           >{{ t('editor.new.description3') }}
         </p>
+        <label
+          class="flex flex-col gap-2 w-full max-w-md mx-auto mb-8 font-raleway"
+        >
+          <span class="font-bold text-theme-text-2">{{
+            t('editor.new.name.label')
+          }}</span>
+          <input
+            ref="nameInput"
+            v-model="name"
+            type="text"
+            maxlength="120"
+            class="w-full px-3 py-2 rounded border border-theme-editor-material-border bg-theme-editor-material-background text-theme-editor-material-text shadow-lg"
+            :placeholder="t('editor.aside.project.new.content.name')"
+            @keydown.enter.prevent
+          />
+        </label>
         <div
           v-motion
           :initial="{ opacity: 0, y: -30 }"
@@ -36,7 +52,7 @@
             <EditorProjectNewList
               :list="['single', 'export', 'tools', 'statistics']"
             />
-            <Button @click="project.external().new('blank')">{{
+            <Button @click="create('blank')">{{
               t('editor.new.blank.button')
             }}</Button>
           </EditorProjectNewType>
@@ -61,7 +77,7 @@
                 'statistics',
               ]"
             />
-            <Button @click="project.external().new('creative')">{{
+            <Button @click="create('creative')">{{
               t('editor.new.creative.button')
             }}</Button>
           </EditorProjectNewType>
@@ -78,7 +94,7 @@
               {{ t('editor.new.annotations.description') }}
             </p>
             <EditorProjectNewList :list="['annotation', 'tools']" />
-            <Button @click="project.external().new('only-annotations')">{{
+            <Button @click="create('only-annotations')">{{
               t('editor.new.annotations.button')
             }}</Button>
           </EditorProjectNewType>
@@ -89,6 +105,8 @@
 </template>
 
 <script setup lang="ts">
+  import { ref, onMounted } from 'vue'
+  import type { ProjectType } from 'better-write-types'
   import { useAbsoluteStore } from '@/store/absolute'
   import { useContextStore } from '@/store/context'
   import { useProject } from '@/use/project'
@@ -99,6 +117,14 @@
 
   const { t } = useI18n()
   const project = useProject()
+
+  const name = ref('')
+  const nameInput = ref<HTMLInputElement | null>(null)
+
+  const create = (type: ProjectType) =>
+    project.external().new(type, false, name.value)
+
+  onMounted(() => nameInput.value?.focus())
 
   const onClose = () => {
     if (CONTEXT.entities.length > 0) ABSOLUTE.project.new = false
