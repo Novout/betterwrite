@@ -498,7 +498,7 @@ export default {
           fontFamily: 'Font',
         },
         header: {
-          title: 'Footer',
+          title: 'Header',
           content: 'Content',
           exists: 'On',
           start: 'Initial',
