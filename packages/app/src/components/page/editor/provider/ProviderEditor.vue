@@ -1,6 +1,8 @@
 <template>
   <teleport to="body">
-    <EditorProjectNew v-if="ABSOLUTE.project.new" />
+    <!-- terms + ads choice come before anything else in the editor -->
+    <EditorConsent v-if="consent.open.value" />
+    <EditorProjectNew v-else-if="ABSOLUTE.project.new" />
     <EditorTutorial v-else-if="ABSOLUTE.project.tutorial" />
     <EditorDevCMD v-else-if="ABSOLUTE.cmd" />
     <EditorAuthLogin v-else-if="ABSOLUTE.auth.supabase" />
@@ -40,7 +42,10 @@
 <script setup lang="ts">
   import { useAbsoluteStore } from '@/store/absolute'
   import { useProjectStore } from '@/store/project'
+  import { useConsent } from '@/use/consent'
 
   const ABSOLUTE = useAbsoluteStore()
   const PROJECT = useProjectStore()
+
+  const consent = useConsent()
 </script>

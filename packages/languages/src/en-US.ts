@@ -314,6 +314,45 @@ export default {
         substitutions: 'Substitutions',
       },
     },
+    consent: {
+      title: 'Terms of use and ads',
+      intro:
+        'Before you start, please read and accept the terms. Better Write is free and supported by ads shown beside the editor.',
+      close: 'Close',
+      accept: 'Accept and continue',
+      save: 'Save choice',
+      mustAccept: 'Accept the Terms of Use to continue.',
+      terms: {
+        title: 'Terms of Use and Privacy',
+        description:
+          'Your projects are saved only in this browser (or in the cloud storage you connect). The terms explain how the service works and how we handle your data.',
+        termsLink: 'Read the Terms of Use',
+        privacyLink: 'Read the Privacy Policy',
+        accept: 'I have read and accept the Terms of Use and the Privacy Policy.',
+      },
+      ads: {
+        title: 'Ads',
+        description:
+          'Ads are provided by Google AdSense and only appear in the empty space beside the editor, never over your text. Choose how they may be shown:',
+        'non-personalized': {
+          title: 'Non-personalized ads (recommended)',
+          description:
+            'Based only on the page context, without using your history for personalization. Google may still use cookies for frequency capping and fraud prevention.',
+        },
+        personalized: {
+          title: 'Personalized ads',
+          description:
+            'Google may use cookies and ad identifiers to show ads more relevant to you.',
+        },
+        change: 'You can change this choice anytime in Preferences → Settings.',
+      },
+      preferences: {
+        title: 'Privacy and ads',
+        description:
+          'Review the accepted terms and choose between personalized or non-personalized ads.',
+        button: 'Review',
+      },
+    },
     ads: {
       label: 'Advertisement',
     },

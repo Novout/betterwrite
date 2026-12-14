@@ -311,6 +311,46 @@ export default {
         substitutions: 'Substituições',
       },
     },
+    consent: {
+      title: 'Termos de uso e anúncios',
+      intro:
+        'Antes de começar, leia e aceite os termos. O Better Write é gratuito e mantido por anúncios exibidos ao lado do editor.',
+      close: 'Fechar',
+      accept: 'Aceitar e continuar',
+      save: 'Salvar escolha',
+      mustAccept: 'Aceite os Termos de Uso para continuar.',
+      terms: {
+        title: 'Termos de Uso e Privacidade',
+        description:
+          'Seus projetos ficam salvos apenas neste navegador (ou no armazenamento em nuvem que você conectar). Os termos explicam como o serviço funciona e como tratamos seus dados.',
+        termsLink: 'Ler os Termos de Uso',
+        privacyLink: 'Ler a Política de Privacidade',
+        accept: 'Li e aceito os Termos de Uso e a Política de Privacidade.',
+      },
+      ads: {
+        title: 'Anúncios',
+        description:
+          'Os anúncios são fornecidos pelo Google AdSense e aparecem apenas nos espaços vazios ao lado do editor, nunca sobre o seu texto. Escolha como eles podem ser exibidos:',
+        'non-personalized': {
+          title: 'Anúncios não personalizados (recomendado)',
+          description:
+            'Baseados apenas no contexto da página, sem usar seu histórico para personalização. O Google ainda pode usar cookies para limitar a frequência e evitar fraudes.',
+        },
+        personalized: {
+          title: 'Anúncios personalizados',
+          description:
+            'O Google pode usar cookies e identificadores de anúncio para mostrar anúncios mais relevantes para você.',
+        },
+        change:
+          'Você pode mudar essa escolha a qualquer momento em Preferências → Configurações.',
+      },
+      preferences: {
+        title: 'Privacidade e anúncios',
+        description:
+          'Revise os termos aceitos e escolha entre anúncios personalizados ou não personalizados.',
+        button: 'Revisar',
+      },
+    },
     ads: {
       label: 'Publicidade',
     },

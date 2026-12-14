@@ -12,9 +12,10 @@
     <span class="text-2xs uppercase tracking-wide opacity-50 wb-text mb-1">
       {{ t('editor.ads.label') }}
     </span>
-    <!-- a new <ins> per size: AdSense units can't be resized after filling -->
+    <!-- a new <ins> per size / ads choice: AdSense units can't be resized
+         or re-targeted after filling -->
     <ins
-      :key="`${size.width}x${size.height}`"
+      :key="`${size.width}x${size.height}-${consent.ads.value}`"
       ref="unit"
       class="adsbygoogle pointer-events-auto"
       :style="{
@@ -44,6 +45,7 @@
   import { useProjectStore } from '@/store/project'
   import { useEnv } from '@/use/env'
   import { AD_MARGIN, AdSide, AdSize, useAds } from '@/use/ads'
+  import { useConsent } from '@/use/consent'
 
   const props = defineProps<{
     side: AdSide
@@ -53,6 +55,7 @@
   const PROJECT = useProjectStore()
 
   const ads = useAds()
+  const consent = useConsent()
   const env = useEnv()
   const { t } = useI18n()
 
@@ -65,6 +68,8 @@
   const visible = computed(
     () =>
       ads.enabled(props.side) &&
+      // nothing is loaded or requested before the user decides
+      !!consent.ads.value &&
       !env.isEmptyProject(PROJECT.name) &&
       !(props.side === 'right' && ABSOLUTE.tools.speechRecognition),
   )
@@ -97,14 +102,19 @@
 
   // fill the unit once it is in the DOM (and again for a new size)
   watch(
-    [size, visible],
+    [size, visible, consent.ads],
     async ([current, show]) => {
       if (!current || !show) return
 
       if (!(await ads.load())) return
 
       await nextTick()
-      if (unit.value && !unit.value.dataset.adsbygoogleStatus) ads.request()
+      if (
+        unit.value &&
+        !unit.value.dataset.adsbygoogleStatus &&
+        consent.ads.value
+      )
+        ads.request(consent.ads.value)
     },
     { flush: 'post' },
   )

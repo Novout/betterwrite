@@ -123,6 +123,30 @@
           />
         </div>
       </DescriptionContainer>
+      <DescriptionContainer
+        color="#1F2937"
+        :description="t('editor.consent.preferences.description')"
+      >
+        <div class="wb-preferences">
+          <p class="text-sm">
+            {{ t('editor.consent.preferences.title') }}
+            <span class="block text-xs opacity-60">
+              {{
+                consent.ads.value
+                  ? t(`editor.consent.ads.${consent.ads.value}.title`)
+                  : ''
+              }}
+            </span>
+          </p>
+          <button
+            type="button"
+            class="px-3 py-1 rounded text-sm font-bold bg-theme-background-opacity-1 hover:opacity-80"
+            @click="consent.review()"
+          >
+            {{ t('editor.consent.preferences.button') }}
+          </button>
+        </div>
+      </DescriptionContainer>
     </div>
     <div v-if="PROJECT.type === 'creative'">
       <PreferencesContainerTitle>
@@ -335,10 +359,12 @@
     onSwitchLanguage,
   } from 'better-write-languages'
   import { useEditorStore } from '@/store/editor'
+  import { useConsent } from '@/use/consent'
   import { useProjectStore } from '@/store/project'
   import { LanguageRaw } from 'better-write-types'
 
   const EDITOR = useEditorStore()
+  const consent = useConsent()
   const PROJECT = useProjectStore()
 
   const { t, locale } = useI18n()

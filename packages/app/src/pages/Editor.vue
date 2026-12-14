@@ -36,6 +36,7 @@
   import { useEditorStore } from '@/store/editor'
   import { useEditor } from '@/use/editor'
   import { usePresence } from '@/use/presence'
+  import { useConsent } from '@/use/consent'
 
   const editor = useEditor()
   const presence = usePresence()
@@ -44,4 +45,7 @@
 
   editor.init()
   presence.init()
+
+  // terms of use / ads choice (modal shows until answered)
+  void useConsent().load()
 </script>

@@ -7,6 +7,8 @@
  *   VITE_ADSENSE_SLOT_RIGHT  ad unit id (vertical display ad)
  */
 
+import type { AdsConsent } from './consent'
+
 const SCRIPT_ID = 'bw-adsense'
 
 /** give up on adsbygoogle.js after this long (ms) */
@@ -82,12 +84,19 @@ export const useAds = () => {
     return loading
   }
 
-  /** requests an ad for an `<ins class="adsbygoogle">` already in the DOM */
-  const request = () => {
+  /**
+   * Requests an ad for an `<ins class="adsbygoogle">` already in the DOM,
+   * honoring the user's choice (Preferences → privacy and ads).
+   */
+  const request = (consent: AdsConsent) => {
     try {
-      ;((window as any).adsbygoogle = (window as any).adsbygoogle || []).push(
-        {},
-      )
+      const queue = ((window as any).adsbygoogle =
+        (window as any).adsbygoogle || [])
+
+      // AdSense: 1 = non-personalized ads (no ad-profile personalization)
+      queue.requestNonPersonalizedAds = consent === 'personalized' ? 0 : 1
+
+      queue.push({})
     } catch {
       // "All ins elements already have ads" or blocked script: ignore
     }
