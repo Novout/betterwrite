@@ -7,9 +7,16 @@ describe('useFormat', () => {
   describe('simple()', () => {
     const date = new Date(2024, 5, 15, 9, 5, 3) // 2024-06-15 09:05:03
 
-    it('formats as default (YYYY-M-D H:M:S)', () => {
-      const result = simple(date, 'default')
-      expect(result).toBe(`2024-5-6 9:5:3`)
+    it('formats as default (YYYY-MM-DD HH:MM:SS)', () => {
+      // regression: was "2024-5-6 9:5:3" (0-based month, weekday as day)
+      expect(simple(date, 'default')).toBe('2024-06-15 09:05:03')
+    })
+
+    it('uses the day of the month, not the weekday', () => {
+      // 2026-12-14 is a Monday (getDay() === 1)
+      expect(simple(new Date(2026, 11, 14, 0, 0, 0))).toBe(
+        '2026-12-14 00:00:00',
+      )
     })
 
     it('formats as resume (HH:MM)', () => {

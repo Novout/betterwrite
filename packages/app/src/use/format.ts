@@ -7,11 +7,17 @@ export const useFormat = () => {
       return date.toISOString()
     }
 
+    const pad = (n: number) => String(n).padStart(2, '0')
+
+    // getMonth() is 0-based and getDay() is the weekday: the old output was
+    // one month behind with the weekday as the day (2024-06-15 → "2024-5-6")
     return type === 'default'
-      ? `${date.getFullYear()}-${date.getMonth()}-${date.getDay()} ${date.getHours()}:${date.getMinutes()}:${date.getSeconds()}`
-      : `${(date.getHours() < 10 ? '0' : '') + date.getHours()}:${
-          (date.getMinutes() < 10 ? '0' : '') + date.getMinutes()
-        }`
+      ? `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
+          date.getDate(),
+        )} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(
+          date.getSeconds(),
+        )}`
+      : `${pad(date.getHours())}:${pad(date.getMinutes())}`
   }
 
   const actually = (type: 'default' | 'resume' | 'iso' = 'default'): string => {
