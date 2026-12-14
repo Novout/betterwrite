@@ -263,21 +263,8 @@ export const useBlockText = ({
     }
     // in ctrl press
     if (e.ctrlKey) {
-      // finder
-      if (e.key === 'f' || e.key === 'F') {
-        e.preventDefault()
-        e.stopPropagation()
-
-        ABSOLUTE.shortcuts.finder = true
-      }
-
-      // swapper
-      if (e.key === 'h' || e.key === 'H') {
-        e.preventDefault()
-        e.stopPropagation()
-
-        ABSOLUTE.shortcuts.switcher = true
-      }
+      // Ctrl+F / Ctrl+H (Find / Replace) bubble to the global shortcuts
+      // (plugin-shortcuts), which open the panel with the selected text
 
       // delete entity
       if (e.key === 'd' || e.key === 'D') {

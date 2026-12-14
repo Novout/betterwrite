@@ -8,12 +8,18 @@ export const useExternalsStore = defineStore('externals', {
         value: '',
         entity: 0,
         close: false,
+        options: { caseSensitive: false, wholeWord: false },
+        current: null,
+        seed: '',
       },
       switcher: {
         value: '',
         entity: 0,
         replace: '',
         close: false,
+        options: { caseSensitive: false, wholeWord: false },
+        current: null,
+        seed: '',
       },
     }
   },

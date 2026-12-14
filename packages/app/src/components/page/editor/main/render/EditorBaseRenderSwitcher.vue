@@ -14,6 +14,7 @@
       :id="`entity-${String(index)}`"
       :key="index"
       :entity="element"
+      :index="index"
     />
   </section>
 </template>

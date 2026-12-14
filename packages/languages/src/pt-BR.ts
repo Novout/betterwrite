@@ -355,6 +355,25 @@ export default {
       label: 'Publicidade',
     },
     tools: {
+      search: {
+        find: 'Buscar…',
+        replace: 'Substituir por…',
+        position: '{position} de {total}',
+        none: 'Sem resultados',
+        previous: 'Anterior (Shift+Enter / ↑)',
+        next: 'Próximo (Enter / ↓)',
+        caseSensitive: 'Diferenciar maiúsculas e minúsculas',
+        wholeWord: 'Somente palavras inteiras',
+        replaceOne: 'Substituir',
+        replaceOneHint: 'Substitui a ocorrência selecionada (Enter no campo)',
+        replaceAll: 'Substituir tudo',
+        replaceAllHint: 'Substitui em todos os capítulos (Ctrl+Enter)',
+        undo: 'Desfazer',
+        close: 'Fechar (Esc)',
+        replaced:
+          '{count} substituição(ões) em {chapters} capítulo(s)',
+        undone: 'Substituição desfeita',
+      },
       speechRecognition: {
         defaultMic: 'Microfone padrão',
         unknownMic: 'Microfone desconhecido',
@@ -396,9 +415,9 @@ export default {
         headingtwo: 'H2',
         headingthree: 'H3',
         shortcuts: {
-          switcherEntry: 'Entrada',
-          switcherOutput: 'Saída',
-          finderEntry: 'Entrada',
+          switcherEntry: 'Buscar…',
+          switcherOutput: 'Substituir por…',
+          finderEntry: 'Buscar…',
         },
       },
     },

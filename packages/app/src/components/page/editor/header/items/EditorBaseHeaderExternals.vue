@@ -51,11 +51,19 @@
       <EditorHeaderItem
         :text="t('editor.bar.assistants.finder')"
         @action="ABSOLUTE.shortcuts.finder = true"
-      />
+      >
+        <template #shortcut>
+          <span class="text-xs opacity-60 whitespace-nowrap pl-3">Ctrl+F</span>
+        </template>
+      </EditorHeaderItem>
       <EditorHeaderItem
         :text="t('editor.bar.assistants.swapper')"
         @action="ABSOLUTE.shortcuts.switcher = true"
-      />
+      >
+        <template #shortcut>
+          <span class="text-xs opacity-60 whitespace-nowrap pl-3">Ctrl+H</span>
+        </template>
+      </EditorHeaderItem>
       <EditorHeaderItem
         :text="t('editor.bar.assistants.speechRecognition')"
         @action="
