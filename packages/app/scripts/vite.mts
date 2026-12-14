@@ -2,7 +2,7 @@ import inject from '@rollup/plugin-inject'
 import { createRequire } from 'node:module'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Plugin } from 'vite'
+import type { Plugin, Rollup } from 'vite'
 
 const require = createRequire(import.meta.url)
 
@@ -23,8 +23,22 @@ export const stdlibInject: Record<string, [string, string]> = {
 }
 
 export const viteStdlib = (): Plugin => {
+  // @rollup/plugin-inject is typed against Rollup's PluginContext, which
+  // differs from Vite 8's (Rolldown) one. It only implements a plain
+  // `transform` function (using `this.parse` / `this.warn`, both available in
+  // Vite), so wrap just that hook instead of spreading a Rollup plugin.
+  const { transform } = inject(stdlibInject) as {
+    transform: (
+      this: unknown,
+      code: string,
+      id: string,
+    ) => Rollup.TransformResult
+  }
+
   return {
-    ...inject(stdlibInject),
+    transform(code, id) {
+      return transform.call(this, code, id)
+    },
     name: 'better-write:stdlib-inject',
     apply: 'serve',
     enforce: 'post',
