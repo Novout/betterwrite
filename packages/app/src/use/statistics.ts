@@ -47,7 +47,9 @@ export const countCharacters = (page: Page) =>
 export const countLetters = (page: Page) =>
   sum(page, (text) => count(text, /\p{L}/gu))
 
-export const countWords = (page: Page) => sum(page, (text) => count(text, WORD))
+export const countWordsInText = (text: string) => count(text, WORD)
+
+export const countWords = (page: Page) => sum(page, countWordsInText)
 
 export const countSentences = (page: Page) =>
   sum(page, (text) => count(text, SENTENCE_END))

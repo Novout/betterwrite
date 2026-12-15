@@ -37,14 +37,17 @@
   import { useEditor } from '@/use/editor'
   import { usePresence } from '@/use/presence'
   import { useConsent } from '@/use/consent'
+  import { useGamificationTracker } from '@/use/gamification'
 
   const editor = useEditor()
   const presence = usePresence()
+  const gamification = useGamificationTracker()
 
   const EDITOR = useEditorStore()
 
   editor.init()
   presence.init()
+  gamification.init()
 
   // terms of use / ads choice (modal shows until answered)
   void useConsent().load()

@@ -314,6 +314,18 @@ export default {
         substitutions: 'Substituições',
       },
     },
+    gamification: {
+      level: 'Nível {level}',
+      levelUp: 'Você chegou ao nível {level}!',
+      xp: '{current} / {needed} XP',
+      progress: 'Progresso para o próximo nível',
+      sources: {
+        word: 'Escrever uma palavra',
+        save: 'Salvar o projeto (a cada 5 min)',
+        annotation: 'Criar uma anotação',
+        chapter: 'Criar um capítulo',
+      },
+    },
     consent: {
       title: 'Termos de uso e anúncios',
       intro:

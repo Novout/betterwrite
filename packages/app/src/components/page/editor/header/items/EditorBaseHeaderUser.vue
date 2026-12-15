@@ -1,6 +1,10 @@
 <template>
   <Menu as="div" class="relative">
-    <MenuButton class="flex justify-center items-center rounded-full w-8">
+    <MenuButton
+      class="flex justify-center items-center rounded-full w-8"
+      :title="t('editor.gamification.level', { level: progress.level })"
+      :aria-label="t('editor.gamification.level', { level: progress.level })"
+    >
       <div class="rounded-full wb-icon w-8 shadow-xl">
         <IconUser class="h-8 w-8" />
       </div>
@@ -16,11 +20,39 @@
           duration: 300,
         },
       }"
-      class="absolute rounded font-raleway p-4 flex flex-col gap-5 right-0 w-44 bg-theme-background-3"
+      class="absolute rounded font-raleway p-4 flex flex-col gap-5 right-0 w-72 bg-theme-background-3 shadow-xl"
     >
+      <section class="wb-text flex flex-col gap-2">
+        <div class="flex items-end justify-between">
+          <h2 class="font-poppins font-bold text-lg">
+            {{ t('editor.gamification.level', { level: progress.level }) }}
+          </h2>
+          <p class="text-xs">
+            {{
+              t('editor.gamification.xp', {
+                current: progress.current,
+                needed: progress.needed,
+              })
+            }}
+          </p>
+        </div>
+        <div
+          role="progressbar"
+          aria-valuemin="0"
+          :aria-valuenow="progress.current"
+          :aria-valuemax="progress.needed"
+          :aria-label="t('editor.gamification.progress')"
+          class="w-full h-3 rounded-full overflow-hidden bg-theme-background-1"
+        >
+          <div
+            class="h-full rounded-full transition-all duration-500 bg-theme-text-1"
+            :style="{ width: `${progress.percent}%` }"
+          />
+        </div>
+      </section>
       <MenuItem>
         <div
-          class="wb-text w-full mt-5 text-xs flex flex-col text-center items-center justify-center"
+          class="wb-text w-full text-xs flex flex-col text-center items-center justify-center"
         >
           <router-link to="/terms-of-use" class="font-bold cursor-pointer">{{
             t('editor.bar.help.terms')
@@ -36,14 +68,9 @@
 </template>
 
 <script setup lang="ts">
-  import { useAuthStore } from '@/store/auth'
-  import { usePlugin } from 'better-write-plugin-core'
-  import { computed } from 'vue'
+  import { XP, useGamification } from '@/use/gamification'
   import { useI18n } from 'vue-i18n'
 
-  const plugin = usePlugin()
   const { t } = useI18n()
-
-  const AUTH = useAuthStore()
-  const user = computed(() => AUTH.account.user)
+  const { progress } = useGamification()
 </script>

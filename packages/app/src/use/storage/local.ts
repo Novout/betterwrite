@@ -15,6 +15,7 @@ import { useEditorStore } from '@/store/editor'
 import { useUtils } from '../utils'
 import { useContextStore } from '@/store/context'
 import { getEditorScroll } from '../chapter-scroll'
+import { useGamification } from '../gamification'
 import { ref } from 'vue'
 
 export type { StoredProjectMeta }
@@ -35,6 +36,7 @@ export const useLocalStorage = () => {
   const storage = useStorage()
   const plugin = usePlugin()
   const utils = useUtils()
+  const gamification = useGamification()
   const { t } = i18n.global
 
   const projects = createProjectsStorage({
@@ -166,6 +168,8 @@ export const useLocalStorage = () => {
           await setProject(storage.getProjectObject())
 
           toast.success(t('toast.project.save'))
+
+          void gamification.onSave()
         })
         .finally(() => {
           plugin.emit('plugin-progress-end')
