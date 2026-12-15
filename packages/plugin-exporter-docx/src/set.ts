@@ -110,7 +110,6 @@ export const PluginDocxSet = (
     // Word paginates the document itself, so the image is anchored to a
     // paragraph appended at the very end: a floating image positioned
     // relative to the page is drawn on the page of its anchor.
-    // (no exact line height: docx 7.5 emits the invalid `lineRule="exactly"`)
     const watermark = (mark: Watermark | null): docx.Paragraph[] => {
       if (!mark) return []
 
@@ -123,6 +122,7 @@ export const PluginDocxSet = (
           spacing: { before: 0, after: 0 },
           children: [
             new docx.ImageRun({
+              type: 'png',
               data: mark.data,
               transformation: { width, height },
               floating: {
