@@ -8,3 +8,5 @@ export const ImporterPlugin = (): PluginTypes.Plugin =>
   createPlugin({ name: 'importer' }, [DOCXSet, TXTSet, BWSet])
 
 export * from './reader'
+export { txtToEntities, splitChapters } from './chapters'
+export { DocxToJson } from './docx'
