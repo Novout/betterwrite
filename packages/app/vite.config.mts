@@ -10,14 +10,9 @@ import viteAutoImport from 'unplugin-auto-import/vite'
 import vitePackageVersion from 'vite-plugin-package-version'
 import viteSitemap from 'vite-plugin-sitemap'
 import viteChecker from 'vite-plugin-checker'
-import {
-  stdlibInject,
-  viteFixWindiPreflight,
-  viteAdsTxt,
-  viteStdlib,
-} from './scripts/vite.mts'
+import { stdlibInject, viteAdsTxt, viteStdlib } from './scripts/vite.mts'
 import { FontaineTransform as CSSFontaine } from 'fontaine'
-import windiCSS from 'vite-plugin-windicss'
+import unoCSS from 'unocss/vite'
 import stdLibBrowser from 'node-stdlib-browser'
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url))
@@ -84,9 +79,8 @@ export default ({ mode }: any) => {
         dts: true,
         resolvers: [HeadlessUiResolver()],
       }),
-      viteFixWindiPreflight(),
       viteAdsTxt(process.env.VITE_ADSENSE_CLIENT),
-      windiCSS(),
+      unoCSS(),
       CSSFontaine.vite({
         fallbacks: [
           'BlinkMacSystemFont',
@@ -187,7 +181,7 @@ export default ({ mode }: any) => {
           inject: stdlibInject,
         },
         checks: {
-          // informational only: WindiCSS + PWA closeBundle dominate the timings
+          // informational only: UnoCSS + PWA closeBundle dominate the timings
           bundlerTimings: false,
         },
         output: {

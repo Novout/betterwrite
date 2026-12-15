@@ -16,11 +16,11 @@ The multi-theme plugin was built given the choice of architecture focused on cus
 
 - Default color themes.
 
-### WindiCSS
+### UnoCSS
 
-Migrating from [Tailwind](https://tailwindcss.com/) to [WindiCSS](https://windicss.org/), this choice was essential to facilitate the relationship between the values ​​inserted by the theme with the semantics of the inserted classes, where each `.vue` component (or at least most of them) has its own keys for each coloring item.
+Migrating from [Tailwind](https://tailwindcss.com/) to [WindiCSS](https://windicss.org/) and later to [UnoCSS](https://unocss.dev/) (Tailwind-compatible `preset-wind3`), this choice was essential to facilitate the relationship between the values ​​inserted by the theme with the semantics of the inserted classes, where each `.vue` component (or at least most of them) has its own keys for each coloring item.
 
-> The configuration file can be found in the root of the `better-write-app` package as `windi.config.ts`.
+> The configuration file can be found in the root of the `better-write-app` package as `uno.config.ts`.
 
 ### CSS Variables
 
@@ -33,7 +33,7 @@ To inject the css the following files were defined:
 ```txt
 fonts.css    // Default font-face with fonts that are built locally 
 inject.css   // CSS Variables of all themes (including the customizable theme)
-preset.css   // CSS Reset and other utilities that do not rely on WindiCSS
+preset.css   // CSS Reset and other utilities that do not rely on UnoCSS
 ```
 
 > Some fonts are loaded locally so they don't need to occupy the service worker cache (which is already quite large by default).

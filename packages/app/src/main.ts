@@ -18,7 +18,8 @@ import i18n from './lang'
 
 import App from './App.vue'
 
-import 'virtual:windi.css'
+import '@unocss/reset/tailwind.css'
+import 'virtual:uno.css'
 import '@milkdown/prose/view/style/prosemirror.css'
 import '@milkdown/prose/tables/style/tables.css'
 import 'floating-vue/dist/style.css'

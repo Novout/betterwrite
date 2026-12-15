@@ -46,28 +46,6 @@ export const viteStdlib = (): Plugin => {
 }
 
 /**
- * WindiCSS preflight emits vendor pseudo-elements without the leading dash
- * (`::moz-focus-inner`, `::webkit-input-placeholder`). They are invalid CSS
- * (browsers ignore them) and LightningCSS (Vite 8 minifier) warns about them.
- * Fix the selectors so the reset actually applies.
- */
-export const viteFixWindiPreflight = (): Plugin => {
-  const invalid = /::(moz|webkit|ms)-([a-z-]+)/g
-
-  return {
-    name: 'better-write:fix-windi-preflight',
-    enforce: 'pre',
-    transform(code, id) {
-      if (!/\.css($|\?)/.test(id) || !invalid.test(code)) return
-
-      invalid.lastIndex = 0
-
-      return { code: code.replace(invalid, '::-$1-$2'), map: null }
-    },
-  }
-}
-
-/**
  * AdSense requires `/ads.txt` at the site root authorizing the publisher.
  *
  * A hand-made `public/ads.txt` always wins (it is copied as is): the plugin

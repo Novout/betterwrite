@@ -70,7 +70,7 @@ Node 22.18+ (or 24.11+) and pnpm 12+ required. Packages are built with **tsdown*
 - **No semicolons**, **single quotes**, **2-space indent** (Prettier enforced).
 - **Conventional Commits** required: `feat:`, `fix:`, `chore:`, `refactor:`, `docs:`, `ci:`.
 - **Vue 3 Composition API** — use `<script setup>` syntax exclusively, no Options API.
-- **Windi CSS** for styling — utility-first, custom `wb-*` shortcuts defined in `packages/app/windi.config.ts`. Do not add raw inline styles.
+- **UnoCSS** (`preset-wind3`, Tailwind-compatible) for styling — utility-first, custom `wb-*` shortcuts defined in `packages/app/uno.config.ts`. Variant groups (`md:(w-6 h-6)`) are supported. Do not add raw inline styles.
 - CSS custom properties drive theming; never hardcode colors directly.
 - i18n keys for all user-facing strings — translations live in `packages/languages/`.
 
@@ -107,7 +107,7 @@ Tests use **Vitest** with `happy-dom`. Run with `pnpm test`. Tests live alongsid
 | Global events | `packages/better-write-types/src/` → `Events` interface |
 | Pinia stores | `packages/app/src/store/` |
 | Composables | `packages/app/src/use/` |
-| Theme tokens | `packages/plugin-theme/` + `packages/app/windi.config.ts` |
+| Theme tokens | `packages/plugin-theme/` + `packages/app/uno.config.ts` |
 | Export logic | `packages/plugin-exporter-*/` |
 | i18n strings | `packages/languages/` |
 | Plugin init | `packages/app/src/App.vue` |

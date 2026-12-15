@@ -1,6 +1,6 @@
 # Tooling
 
-When the project perspective began to expand, the need to bring a robust tooling consistent with the proposal became evident. Using the best that Typescript can offer, the choice of **Vue**, **Vite**, **WindiCSS** and **Yarn Yorkspaces** was decisive and necessary.
+When the project perspective began to expand, the need to bring a robust tooling consistent with the proposal became evident. Using the best that Typescript can offer, the choice of **Vue**, **Vite**, **UnoCSS** and **Yarn Yorkspaces** was decisive and necessary.
 
 ## Monorepo
 
@@ -41,7 +41,7 @@ const onOpen = () => {
 }
 ```
 
-> As WindiCSS was chosen, the use of `<style>` was completely discarded from the `.vue` components.
+> As UnoCSS was chosen, the use of `<style>` was completely discarded from the `.vue` components.
 
 > In the course of development, we had the migration from `Vue 2.x/Vuex` to `Vue 3.x/Pinia`. Because of this, some codes still follow the old pattern.
 
