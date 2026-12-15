@@ -8,7 +8,7 @@ const router = createRouter({
   routes,
 })
 
-router.beforeResolve(async (to, from, next) => {
+router.beforeResolve((to) => {
   const env = useEnv()
   const user = localStorage?.getItem('visited') || false
   const url = window.location.href
@@ -16,36 +16,24 @@ router.beforeResolve(async (to, from, next) => {
   const isOnline = useNetwork().isOnline.value
 
   if (env.isDev()) {
-    next()
-
     return
   }
 
   if (to.name === 'Landing' && token) {
-    next({ name: 'Main' })
-
-    return
+    return { name: 'Main' }
   }
 
   if (to.name === 'Main' && !user && isOnline) {
-    next({ name: 'Landing' })
-
-    return
+    return { name: 'Landing' }
   }
 
   if (to.name === 'Plans' && !user) {
-    next({ name: 'Landing' })
-
-    return
+    return { name: 'Landing' }
   }
 
   if (to.name === 'Landing' && user) {
-    next({ name: 'Main' })
-
-    return
+    return { name: 'Main' }
   }
-
-  next()
 })
 
 export default router

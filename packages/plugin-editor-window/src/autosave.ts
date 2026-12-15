@@ -9,28 +9,12 @@ export const PluginAutosaveSet = (
   hooks: PluginTypes.PluginHooks,
 ) => {
   emitter.on('call-editor-created', () => {
-    const online = hooks.vueuse.core.useOnline()
-
     // in-app navigation: the page stays alive, async saves are fine
     const inForcedSave = async () => {
       if (stores.EDITOR.configuration.autosave) {
         await hooks.storage.normalize()
         await hooks.local.onSaveProject(false)
       }
-
-      await cloudSave()
-    }
-
-    const cloudSave = async () => {
-      if (!stores.EDITOR.configuration.cloudAutosave || !online.value) return
-
-      if (stores.PROJECT?.externalProvider === 'dropbox') {
-        await hooks.dropbox.save()
-
-        return
-      }
-
-      await hooks.cloud.saveProject()
     }
 
     /**
@@ -49,9 +33,6 @@ export const PluginAutosaveSet = (
       lastExitSave = now
 
       hooks.local.saveOnExit()
-
-      // network is best effort: it only completes if the page stays alive
-      void cloudSave().catch(() => {})
     }
 
     // fires before unload on close, and also on tab switch / minimize /

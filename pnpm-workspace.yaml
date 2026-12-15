@@ -16,7 +16,7 @@ linkWorkspacePackages: true
 
 # single Vue copy for the app and the plugins (moved from package.json#pnpm)
 overrides:
-  vue: 3.5.45
+  vue: 3.5.47
 
 # dependencies allowed to run install scripts (pnpm 10+ blocks them by default
 # and pnpm 11+ fails on unlisted ones); all of them already ran under pnpm 8
@@ -26,4 +26,6 @@ allowBuilds:
   vue-demi: true # selects the Vue 3 build for the plugins
 permissions:
   tsdown:
+    skills: false
+  "@unhead/vue":
     skills: false

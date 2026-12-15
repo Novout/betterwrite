@@ -80,7 +80,7 @@
   if (EDITOR.configuration.transition) {
     // static object: wrapping MotionVariants in ref() makes TS unwrap its
     // deep generic types forever (TS2589)
-    const variants: MotionVariants = {
+    const variants: MotionVariants<'initial' | 'enter'> = {
       initial: {
         opacity: 0,
         x: -25,

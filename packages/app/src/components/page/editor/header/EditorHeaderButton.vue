@@ -22,7 +22,7 @@
   import { onMounted } from 'vue'
 
   const props = defineProps<{
-    type: 'create' | 'externals' | 'help' | 'project' | 'vault'
+    type: 'create' | 'externals' | 'help' | 'project'
   }>()
 
   const [n] = useToggle()
@@ -55,14 +55,6 @@
         ])
         break
       case 'project':
-        On.editor().PluginEditorHeaderProjectOpen(emitter, [
-          () => {
-            n.value = !n.value
-          },
-          () => {},
-        ])
-        break
-      case 'vault':
         On.editor().PluginEditorHeaderProjectOpen(emitter, [
           () => {
             n.value = !n.value

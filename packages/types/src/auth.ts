@@ -1,4 +1,4 @@
-import { ID, Maybe } from './utils'
+import { ID } from './utils'
 
 export interface AuthStateAccountMultiplayerConnect {
   key: ID<string>
@@ -14,7 +14,6 @@ export interface AuthStateAccount {
   user: true | null
   project_id_activity: ID<number> | null
   multiplayer: AuthStateAccountMultiplayer
-  dropboxAccessToken?: Maybe<string>
 }
 
 export interface AuthState {

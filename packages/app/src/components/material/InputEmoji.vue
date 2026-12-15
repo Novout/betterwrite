@@ -28,13 +28,11 @@
       </button>
       <p class="my-2">{{ t('editor.schemas.icon.or') }}</p>
       <EmojiPicker
-        :native="true"
-        :disable-sticky-group-names="true"
-        :hide-search="true"
-        :disable-skin-tones="true"
-        :hide-group-names="true"
-        :hide-group-items="true"
-        :display-recent="false"
+        set="native"
+        category-headers="none"
+        search-position="none"
+        skin-tone-position="none"
+        recent="none"
         @select="onEmoji"
       />
     </div>
@@ -90,6 +88,6 @@
   const onEmoji = (payload) => {
     toggle()
 
-    emit('update:modelValue', payload.i)
+    emit('update:modelValue', payload.native)
   }
 </script>

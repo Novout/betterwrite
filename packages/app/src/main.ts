@@ -77,7 +77,13 @@ if (!env.isDev()) {
   Sentry.init({
     app,
     dsn: env.getSentryDsn(),
-    sendDefaultPii: true,
+    // Sentry 11 collects everything by default: keep what `sendDefaultPii`
+    // sent before and never request bodies or variables (private texts)
+    dataCollection: {
+      userInfo: true,
+      httpBodies: [],
+      stackFrameVariables: false,
+    },
     beforeSend(event, _) {
       if (event.exception) {
         Sentry.showReportDialog({

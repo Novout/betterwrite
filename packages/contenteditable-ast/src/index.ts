@@ -1,5 +1,5 @@
 import { fromHtml } from 'hast-util-from-html'
-import { Content } from 'hast'
+import type { RootContent } from 'hast'
 import {
   TextAST,
   TextASTElement,
@@ -53,8 +53,8 @@ export const parse = (row: string) => {
     }
   }
 
-  const textAST = (children: Content[], prevTag: TextASTTagArgument) => {
-    children.forEach((node: Content) => {
+  const textAST = (children: RootContent[], prevTag: TextASTTagArgument) => {
+    children.forEach((node: RootContent) => {
       if (node.type === 'element') {
         wrapTag(node.tagName as TextASTTagArgument, true)
 

@@ -269,9 +269,8 @@ export const useProject = () => {
         const zip = await getBWBlob(target)
 
         res.data.value = zip
-        res.fileName.value = utils().exportName('bw')
 
-        await res.saveAs()
+        await res.saveAs({ suggestedName: utils().exportName('bw') })
 
         toast.success(t('toast.project.export'))
       })

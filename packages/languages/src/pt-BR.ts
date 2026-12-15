@@ -67,7 +67,6 @@ export default {
       export: 'Exportar',
       chapters: 'Capítulos',
       tools: 'Ferramentas',
-      vault: 'Vazio',
       help: 'Ajuda',
       login: {
         logout: 'Sair',
@@ -288,12 +287,6 @@ export default {
         up: 'Cima',
         down: 'Baixo',
       },
-      dropbox: {
-        title: 'Dropbox',
-        connect: 'Conectar',
-        save: 'Salvar no Dropbox',
-        load: 'Carregar',
-      },
       drive: {
         save: 'Salvar Google Drive',
         load: 'Carregar Google Drive',
@@ -416,7 +409,6 @@ export default {
     },
     window: {
       confirmConfiguration: 'Você quer sair salvando as configurações?',
-      saveDropbox: 'Você tem certeza em salvar este arquivo no Dropbox?',
       saveLocal: 'Você tem certeza em salvar este arquivo?',
       deleteSavedProject:
         'Excluir o projeto salvo "{name}"? Esta ação não pode ser desfeita.',
@@ -617,11 +609,6 @@ export default {
     },
     aside: {
       resume: 'Resume',
-      dropbox: {
-        connect: 'Conectar',
-        save: 'Salvar',
-        load: 'Carregar',
-      },
       drive: {
         save: 'Salvar Google Drive',
         load: 'Carregar Google Drive',
@@ -1010,9 +997,6 @@ export default {
         averageOccurrences: 'Média de Ocorrências',
       },
     },
-    vault: {
-      empty: 'O vazio está... vazio.',
-    },
     tutorial: {
       buttons: {
         prev: 'Anterior',
@@ -1266,11 +1250,6 @@ export default {
         folderDelete: 'Você tem certeza que deseja deletar a pasta?',
         schemaDelete: 'Você tem certeza que deseja deletar esta seção?',
       },
-    },
-    dropbox: {
-      load: 'Conectado com o Dropbox!',
-      save: 'Salvo no Dropbox em Aplicativos > Better Write',
-      empty: 'Não foi encontrado nenhum projeto válido :(',
     },
     entity: {
       paragraph: {

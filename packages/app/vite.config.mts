@@ -7,8 +7,6 @@ import vueGlobalComponent from 'unplugin-vue-components/vite'
 import { HeadlessUiResolver } from 'unplugin-vue-components/resolvers'
 import { VitePWA as vitePWA } from 'vite-plugin-pwa'
 import viteAutoImport from 'unplugin-auto-import/vite'
-import vitePersistModule from 'vite-plugin-optimize-persist'
-import vitePackageAccessModule from 'vite-plugin-package-config'
 import vitePackageVersion from 'vite-plugin-package-version'
 import viteSitemap from 'vite-plugin-sitemap'
 import viteChecker from 'vite-plugin-checker'
@@ -23,11 +21,6 @@ import windiCSS from 'vite-plugin-windicss'
 import stdLibBrowser from 'node-stdlib-browser'
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url))
-
-// legacy CJS plugins expose the factory under `.default` when loaded as ESM
-const cjs = <T,>(mod: T): T => (mod as any).default ?? mod
-const vitePersist = cjs(vitePersistModule)
-const vitePackageAccess = cjs(vitePackageAccessModule)
 
 const sitemapRoutes = [
   '/landing',
@@ -50,8 +43,33 @@ export default ({ mode }: any) => {
       },
     },
     optimizeDeps: {
-      include: ['buffer', 'process'],
-      exclude: ['epub-gen3'],
+      include: [
+        'buffer',
+        'process',
+        '@headlessui/vue',
+        '@sentry/vue',
+        '@vue/reactivity',
+        '@vuelidate/core',
+        '@vuelidate/validators',
+        '@vueuse/core',
+        '@vueuse/integrations/useDrauu',
+        '@vueuse/integrations/useNProgress',
+        '@vueuse/motion',
+        '@unhead/vue',
+        '@milkdown/utils',
+        'docx',
+        'file-saver',
+        'mitt',
+        'pinia',
+        'vue',
+        'vue-i18n',
+        'vue-router',
+        'vue-toastification',
+        'vue-typical',
+        'vue3-emoji-picker',
+        'vuedraggable',
+      ],
+      exclude: ['epub-gen3', 'vue-demi'],
     },
     define: {
       __VUE_I18N_FULL_INSTALL__: true,
@@ -86,8 +104,6 @@ export default ({ mode }: any) => {
         dynamicRoutes: sitemapRoutes,
         robots: [{ userAgent: '*', allow: '/' }],
       }),
-      vitePersist(),
-      vitePackageAccess(),
       vitePackageVersion(),
       viteStdlib(),
       // @ts-ignore
