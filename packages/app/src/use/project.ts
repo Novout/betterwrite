@@ -18,7 +18,6 @@ import {
   ProjectStateSchema,
 } from 'better-write-types'
 import { useStorage } from './storage/storage'
-import { useEnv } from './env'
 import { useEntity } from './entity'
 import { usePlugin } from 'better-write-plugin-core'
 import { getRows } from 'better-write-contenteditable-ast'
@@ -48,7 +47,6 @@ export const useProject = () => {
   const storage = useStorage()
   const local = useLocalStorage()
   const entity = useEntity()
-  const env = useEnv()
   const plugin = usePlugin()
   const breakpoints = useBreakpoint()
   const emitter = useEmitter()
@@ -399,98 +397,6 @@ export const useProject = () => {
       }, [] as Entities)
     }
 
-    const getChapterLetters = (page: ContextState) => {
-      return page.entities
-        .filter((val) => isValidType(val))
-        .map((val) => val.raw.replace(/\s/g, ''))
-        .reduce((sum, val) => sum + val.length, 0)
-    }
-
-    const getChapterAllCharacters = (page: ContextState): number => {
-      return page.entities.reduce(
-        (sum, val) =>
-          sum +
-          (isValidType(val) && ASTUtils.normalize(val.raw, { type: 'inserts' })
-            ? ASTUtils.normalize(val.raw, { type: 'inserts' })!.length
-            : 0),
-        0,
-      )
-    }
-
-    const getChapterAllSentences = (page: ContextState): number => {
-      return page.entities.reduce(
-        (sum, val) =>
-          sum +
-          (isValidType(val) && ASTUtils.normalize(val.raw, { type: 'inserts' })
-            ? ASTUtils.normalize(val.raw, { type: 'inserts' })?.match(
-                /[\w|\)][.?!](\s|$)/g,
-              )?.length || 0
-            : 0),
-        0,
-      )
-    }
-
-    const getChapterImpact = (b1: ContextState) => {
-      const a1: ContextState = PROJECT.chapters.reduce((r, val) => {
-        if (!r || getChapterAllCharacters(val) > getChapterAllCharacters(r)) {
-          return val
-        }
-
-        return r
-      })
-
-      const a2 = 100
-
-      const x1 = a2 * getChapterAllCharacters(b1)
-
-      const b2 = x1 / getChapterAllCharacters(a1)
-
-      return b2
-    }
-
-    const getWords = (entity: Entity) => {
-      return entity.raw.trim().split(' ')
-    }
-
-    const getChapterWords = (page: ContextState) => {
-      return page.entities.reduce(
-        (sum, val) =>
-          sum +
-          (isValidType(val) ? getWords(val).reduce((sum) => sum + 1, 0) : 0),
-        0,
-      )
-    }
-
-    const getChapterParagraphs = (page: ContextState) => {
-      return page.entities.reduce((sum, val) => {
-        if (val.type === 'paragraph' && val.raw !== env.emptyLine())
-          return sum + 1
-
-        return sum
-      }, 0)
-    }
-
-    const getChapterHeadings = (page: ContextState) => {
-      return page.entities.reduce((sum, val) => {
-        if (val.type.includes('heading')) return sum + 1
-
-        return sum
-      }, 0)
-    }
-
-    const getChapterFixed = (page: ContextState) => {
-      return page.entities.reduce((sum, val) => {
-        if (
-          val.type === 'image' ||
-          val.type === 'line-break' ||
-          val.type === 'page-break'
-        )
-          return sum + 1
-
-        return sum
-      }, 0)
-    }
-
     const getParagraphLongest = (page: ContextState) => {
       let length = 0
       let longest = ''
@@ -507,52 +413,6 @@ export const useProject = () => {
       }
 
       return longest
-    }
-
-    const getWordOccurrences = (
-      page: ContextState,
-      min: number = 0,
-    ): Map<string, string> => {
-      const map = page.entities
-        .filter((entity) => isValidType(entity))
-        .reduce((map, value) => {
-          const normalize = ASTUtils.normalize(value.raw, {
-            type: 'all',
-            whitespace: true,
-          }) as string
-
-          if (!normalize) return map
-
-          normalize
-            .trim()
-            .toLowerCase()
-            .replace(/[^\w\p{Letter}\s]/gu, '')
-            .split(/\s/)
-            .forEach((replaces) => {
-              if (!replaces) return
-
-              if (replaces.length <= min) return
-
-              map.set(replaces, (map.get(replaces) || 0) + 1)
-            })
-
-          return map
-        }, new Map())
-
-      map.delete('')
-
-      return new Map(
-        [...map].sort((a, b) => {
-          if (a[1] < b[1]) {
-            return 1
-          }
-          if (a[1] > b[1]) {
-            return -1
-          }
-
-          return 0
-        }),
-      )
     }
 
     const getOnlyRaw = () => {
@@ -603,18 +463,8 @@ export const useProject = () => {
       getAllEntities,
       getEntities,
       getParagraphEntities,
-      getWords,
       getOnlyRaw,
-      getChapterLetters,
-      getChapterAllCharacters,
-      getChapterAllSentences,
-      getChapterImpact,
-      getChapterWords,
-      getChapterParagraphs,
-      getChapterHeadings,
-      getChapterFixed,
       getParagraphLongest,
-      getWordOccurrences,
       getChaptersSelection,
       exportName,
       exportFullName,

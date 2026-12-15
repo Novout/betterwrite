@@ -3,6 +3,7 @@ import { useProjectStore } from '@/store/project'
 import { ASTUtils } from 'better-write-contenteditable-ast'
 import { Entities, ID } from 'better-write-types'
 import { useProject } from './project'
+import { countParagraphs } from './statistics'
 import { useStorage } from './storage/storage'
 import { usePlugin } from 'better-write-plugin-core'
 
@@ -55,7 +56,7 @@ export const useCharacters = () => {
       const total = await totalOccurrences(name)
 
       const paragraphs = PROJECT.chapters.reduce(
-        (sum, val) => sum + project.utils().getChapterParagraphs(val),
+        (sum, val) => sum + countParagraphs(val),
         0,
       )
 

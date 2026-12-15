@@ -7,7 +7,15 @@ import {
 } from 'better-write-types'
 import { useFormat } from '@/use/format'
 import { useGlobalStore } from './global'
-import { useProject } from '@/use/project'
+import {
+  countCharacters,
+  countFixed,
+  countHeadings,
+  countLetters,
+  countParagraphs,
+  countSentences,
+  countWords,
+} from '@/use/statistics'
 import { useFactory } from '../use/factory'
 import { useUtils } from '@/use/utils'
 import { useEnv } from '@/use/env'
@@ -298,46 +306,25 @@ export const useProjectStore = defineStore('project', {
       return state.creative.drafts.filter((draft) => draft.id === CONTEXT.id)
     },
     getAllCharacters: (state) => {
-      return state.chapters.reduce(
-        (sum, val) => sum + useProject().utils().getChapterAllCharacters(val),
-        0,
-      )
+      return state.chapters.reduce((sum, val) => sum + countCharacters(val), 0)
     },
     getAllSentences: (state) => {
-      return state.chapters.reduce(
-        (sum, val) => sum + useProject().utils().getChapterAllSentences(val),
-        0,
-      )
+      return state.chapters.reduce((sum, val) => sum + countSentences(val), 0)
     },
     getAllLetters: (state) => {
-      return state.chapters.reduce(
-        (sum, val) => sum + useProject().utils().getChapterLetters(val),
-        0,
-      )
+      return state.chapters.reduce((sum, val) => sum + countLetters(val), 0)
     },
     getAllWords: (state) => {
-      return state.chapters.reduce(
-        (sum, val) => sum + useProject().utils().getChapterWords(val),
-        0,
-      )
+      return state.chapters.reduce((sum, val) => sum + countWords(val), 0)
     },
     getAllParagraphs: (state) => {
-      return state.chapters.reduce(
-        (sum, val) => sum + useProject().utils().getChapterParagraphs(val),
-        0,
-      )
+      return state.chapters.reduce((sum, val) => sum + countParagraphs(val), 0)
     },
     getAllHeadings: (state) => {
-      return state.chapters.reduce(
-        (sum, val) => sum + useProject().utils().getChapterHeadings(val),
-        0,
-      )
+      return state.chapters.reduce((sum, val) => sum + countHeadings(val), 0)
     },
     getAllFixeds: (state) => {
-      return state.chapters.reduce(
-        (sum, val) => sum + useProject().utils().getChapterFixed(val),
-        0,
-      )
+      return state.chapters.reduce((sum, val) => sum + countFixed(val), 0)
     },
   },
 })

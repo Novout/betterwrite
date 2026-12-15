@@ -11,21 +11,22 @@
     </h2>
     <EditorProjectStatisticsImpactRow
       v-for="(chapter, index) in PROJECT.chapters"
-      :key="index"
-      :title="chapter.entities[0]?.raw || chapter.title"
-      :value="project.utils().getChapterImpact(chapter)"
+      :key="chapter.id"
+      :title="names[index]"
+      :value="chapterImpact(PROJECT.chapters, chapter)"
     />
   </div>
 </template>
 
 <script setup lang="ts">
   import { useProjectStore } from '@/store/project'
-  import { useProject } from '@/use/project'
+  import { chapterImpact, chapterNames } from '@/use/statistics'
+  import { computed } from 'vue'
   import { useI18n } from 'vue-i18n'
 
   const PROJECT = useProjectStore()
 
-  const project = useProject()
+  const names = computed(() => chapterNames(PROJECT.chapters))
 
   const { t } = useI18n()
 </script>

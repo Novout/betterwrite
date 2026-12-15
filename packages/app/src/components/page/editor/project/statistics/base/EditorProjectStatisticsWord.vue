@@ -11,22 +11,19 @@
         <h2 class="font-bold font-poppins text-lg mr-5">
           {{ t('editor.addons.statistics.repeated') }}
         </h2>
-        <InputSelect
-          v-model="chapter"
-          :arr="PROJECT.chapters.map((page) => page.entities[0].raw)"
-        />
+        <InputSelect v-model="chapter" :arr="names" />
       </div>
       <div class="flex">
         <h2 class="font-bold font-poppins text-lg mr-5">
           {{ t('editor.addons.statistics.min') }}
         </h2>
-        <InputNumber v-model="state.min" @action="onSet" />
+        <InputNumber v-model="min" :min="1" />
       </div>
     </div>
     <div class="flex flex-row justify-around flex-wrap w-full mt-5">
       <div
-        v-for="(obj, index) in state.bests"
-        :key="index"
+        v-for="obj in bests"
+        :key="obj[0]"
         class="flex flex-1 flex-col justify-center items-center p-1 text-2xl min-w-40"
       >
         <p class="truncate p-0.5 border-b-2 border-theme-border-1 max-w-xl">
@@ -37,8 +34,8 @@
     </div>
     <div class="flex max-h-72 wb-scroll overflow-y-auto flex-col w-full mt-5">
       <div
-        v-for="(obj, index) in state.words"
-        :key="index"
+        v-for="obj in words"
+        :key="obj[0]"
         class="flex justify-between items-center p-1 w-full"
       >
         <p class="truncate p-0.5">{{ obj[0] }}</p>
@@ -50,52 +47,34 @@
 
 <script setup lang="ts">
   import { useProjectStore } from '@/store/project'
-  import { useProject } from '@/use/project'
-  import { reactive, watch, ref, onMounted } from 'vue'
+  import { chapterNames, wordOccurrences } from '@/use/statistics'
+  import { computed, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
 
   const PROJECT = useProjectStore()
 
-  const chapter = ref<string>(PROJECT.chapters[0].entities[0].raw)
-  const project = useProject()
   const { t } = useI18n()
 
-  const state = reactive({
-    min: 2,
-    bests: new Map(),
-    words: new Map(),
+  const BESTS = 5
+
+  const min = ref(3)
+  const selected = ref(0)
+
+  const names = computed(() => chapterNames(PROJECT.chapters))
+
+  const chapter = computed({
+    get: () => names.value[selected.value] ?? '',
+    set: (name: string) => {
+      selected.value = names.value.indexOf(name)
+    },
   })
 
-  watch(chapter, () => {
-    onSet()
+  const occurrences = computed(() => {
+    const page = PROJECT.chapters[selected.value]
+
+    return page ? wordOccurrences(page, min.value) : []
   })
 
-  onMounted(() => {
-    onSet()
-  })
-
-  const onSet = () => {
-    const target = PROJECT.chapters.filter(
-      (page) => page.entities[0].raw === chapter.value,
-    )[0]
-
-    const result = project.utils().getWordOccurrences(target, state.min)
-
-    if (!result) return
-
-    const arr = [...result]
-
-    state.bests.clear()
-
-    const max = result.size < 5 ? result.size : 5
-
-    for (let i = 0; i < max; i++) {
-      if (arr[i][0] !== undefined) {
-        state.bests.set(arr[i][0], arr[i][1])
-        result.delete(arr[i][0])
-      }
-    }
-
-    state.words = result
-  }
+  const bests = computed(() => occurrences.value.slice(0, BESTS))
+  const words = computed(() => occurrences.value.slice(BESTS))
 </script>

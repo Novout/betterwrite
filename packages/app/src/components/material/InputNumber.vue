@@ -88,8 +88,11 @@
     get() {
       return props.modelValue
     },
-    set(val: number) {
-      emit('update:modelValue', Number(val.toFixed(2)) ?? val)
+    set(val: number | '') {
+      // the field is momentarily empty (or just "-") while typing
+      if (typeof val !== 'number' || !Number.isFinite(val)) return
+
+      emit('update:modelValue', Number(val.toFixed(2)))
     },
   })
 </script>
