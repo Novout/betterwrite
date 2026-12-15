@@ -629,7 +629,6 @@ export default {
         bars: 'Barras Laterias',
         transition: 'Transições',
         autosave: 'Salvamento Automático Local',
-        cloudAutosave: 'Salvamento Automático na Nuvem',
         blocked: 'Tutorial Inicial',
         bottomBar: 'Barra Inferior',
         topBar: 'Barra Superior',

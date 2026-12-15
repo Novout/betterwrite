@@ -83,7 +83,6 @@ export interface EditorStateConfiguration {
   topBar: boolean
   transition: boolean
   autosave: boolean
-  cloudAutosave: boolean
   blocked: boolean
   compressFiles: {
     value: boolean

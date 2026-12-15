@@ -77,10 +77,6 @@
         shortcut="CTRL + S"
       />
       <EditorProjectPreferencesKeyboardItem
-        :title="t('editor.aside.configuration.cloudAutosave')"
-        shortcut="CTRL + SHIFT + S"
-      />
-      <EditorProjectPreferencesKeyboardItem
         :title="t('editor.bar.pdf.generate')"
         shortcut="CTRL + SHIFT + P"
       />

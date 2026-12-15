@@ -23,7 +23,7 @@ export const GlobalSet = (
     // keeps working: Ctrl+X/Y, Ctrl+Backspace, Ctrl+arrows, AltGr characters.
     const handled = {
       ctrl: ['f', 'h', 's'],
-      ctrlShift: ['p', 'e', 'h', 't', 's'],
+      ctrlShift: ['p', 'e', 'h', 't'],
     }
 
     /** single-line text selected in the editor (prefills Find / Replace) */
@@ -108,10 +108,6 @@ export const GlobalSet = (
 
     whenever(keys.ctrl_s, async () => {
       await hooks.local.onSaveProject()
-    })
-
-    whenever(keys.ctrl_shift_s, async () => {
-      await hooks.cloud.saveProject(undefined)
     })
 
     whenever(keys.F11, () => {

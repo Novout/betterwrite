@@ -214,12 +214,8 @@ export const useStorage = () => {
       }
     }
 
-    if (!_.editor.configuration.cloudAutosave) {
-      _.editor.configuration = {
-        ..._.editor.configuration,
-        cloudAutosave: false,
-      }
-    }
+    // cloud autosave was removed: drop the setting of older projects
+    delete (_.editor.configuration as { cloudAutosave?: boolean }).cloudAutosave
 
     if (!_.editor.configuration.compressFiles) {
       _.editor.configuration = {

@@ -44,7 +44,6 @@ export const useEditorStore = defineStore('editor', {
         bars: true,
         transition: true,
         autosave: true,
-        cloudAutosave: false,
         compressFiles: {
           value: false,
           quality: 0.8,
