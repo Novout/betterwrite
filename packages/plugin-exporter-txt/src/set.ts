@@ -1,7 +1,7 @@
 import { saveAs } from 'file-saver'
 import { PluginTypes } from 'better-write-types'
 import { On } from 'better-write-plugin-core'
-import { ASTUtils } from 'better-write-contenteditable-ast'
+import { txtContent } from './content'
 
 export const PluginTxtSet = (
   emitter: PluginTypes.PluginEmitter,
@@ -10,31 +10,30 @@ export const PluginTxtSet = (
 ) => {
   const { isLoading } = hooks.vueuse.integration.progress
 
-  const purge = (texts: string[]): string => {
-    return texts.reduce(
-      (conc, text) =>
-        hooks.substitution.purge(
-          conc + ASTUtils.normalize(text, { type: 'all', whitespace: true }),
-        ),
-      '',
-    )
-  }
-
-  const download = (texts: string[]) => {
-    isLoading.value = true
-
-    const data = new Blob([purge(texts)], { type: 'text/plain' })
-
-    saveAs(data, hooks.project.utils().exportFullName('txt'))
-
-    isLoading.value = false
-
-    hooks.toast.success(hooks.i18n.t('toast.project.txt.generate'))
-  }
-
   On.externals().PluginTxtGenerate(emitter, [
-    () => {
-      download(hooks.project.utils().getOnlyRaw())
+    async () => {
+      isLoading.value = true
+
+      try {
+        // the text being typed is only in the editor until now
+        await hooks.storage.normalize()
+
+        const text = txtContent(stores.PROJECT.chapters, {
+          purge: hooks.substitution.purge,
+          isFixedRaw: hooks.entity.utils().isFixedRaw,
+        })
+
+        saveAs(
+          new Blob([text], { type: 'text/plain;charset=utf-8' }),
+          hooks.project.utils().exportFullName('txt'),
+        )
+
+        hooks.toast.success(hooks.i18n.t('toast.project.txt.generate'))
+      } catch {
+        hooks.toast.error(hooks.i18n.t('toast.generics.error'))
+      } finally {
+        isLoading.value = false
+      }
     },
     () => {},
   ])

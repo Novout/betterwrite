@@ -20,7 +20,6 @@ import {
 import { useStorage } from './storage/storage'
 import { useEntity } from './entity'
 import { usePlugin } from 'better-write-plugin-core'
-import { getRows } from 'better-write-contenteditable-ast'
 import { useBreakpoint } from './breakpoint'
 import { useFileSystemAccess } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
@@ -31,7 +30,6 @@ import { restoreEditorScroll } from './chapter-scroll'
 import { useAuthStore } from '@/store/auth'
 import { useDOCXStore } from '@/store/docx'
 import { useGlobalStore } from '@/store/global'
-import { ASTUtils } from 'better-write-contenteditable-ast'
 import { useUtils } from './utils'
 
 export const useProject = () => {
@@ -414,31 +412,6 @@ export const useProject = () => {
       return longest
     }
 
-    const getOnlyRaw = () => {
-      const arr: string[] = []
-
-      PROJECT.chapters.forEach((page) => {
-        const value = page.entities
-          .filter((ent) => isValidType(ent))
-          .reduce((conc, ent) => {
-            const nm = getRows(ent.raw).reduce((acc, value) => {
-              return (acc += value + '\n')
-            }, '')
-
-            return (
-              conc +
-              ASTUtils.normalize(nm, { type: 'inserts' }) +
-              (entity.utils().isHeading(ent.type) ? '\n\n' : '')
-            )
-          }, '')
-
-        arr.push(value)
-        arr.push('\n')
-      })
-
-      return arr
-    }
-
     const getChaptersSelection = () => {
       return PROJECT.chapters.map((page) => {
         return {
@@ -462,7 +435,6 @@ export const useProject = () => {
       getAllEntities,
       getEntities,
       getParagraphEntities,
-      getOnlyRaw,
       getParagraphLongest,
       getChaptersSelection,
       exportName,

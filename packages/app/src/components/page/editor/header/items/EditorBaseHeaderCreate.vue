@@ -100,7 +100,7 @@
       </EditorHeaderItem>
       <EditorHeaderItem
         :text="t('editor.bar.html.generate')"
-        @action="onHTMLGenerate"
+        @action="plugin.emit('plugin-html-generate')"
       >
         <template #icon>
           <IconHTML class="mr-2 w-6 h-6" />
@@ -138,12 +138,6 @@
   const { t } = useI18n()
   const storage = useStorage()
   const project = useProject()
-
-  const onHTMLGenerate = async () => {
-    await storage.normalize()
-
-    plugin.emit('plugin-html-generate')
-  }
 
   const onEPUBGenerate = async () => {
     await storage.normalize()

@@ -1,195 +1,200 @@
-import { Entity, ProjectObject } from 'better-write-types'
+import { Entity } from 'better-write-types'
+import { escapeAttribute, escapeText } from './inline'
 
-export const STYLES = () => {
-  return `
-    * {
-      margin: 0;
-      padding: 0;
-      outline: 0;
-      font-size: 16px;
-      font-feature-settings: 'ss02' on, 'ss01' on;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    body {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      min-height: 100vh;
-      width: 100%;
-      overflow-y: auto;
-      overflow-x: hidden;
-    }
-
-    body > main {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      width: 768px;
-      overflow-y: auto;
-      overflow-x: hidden;
-      padding: 5rem;
-    }
-
-    @media (max-width: 768px)
-    {
-      body > main {
-        width: 90%;
+export const STYLES = () => `
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
       }
-    }
 
-    ._BLOCK_ {
-      width: 100%;
-    }
+      body {
+        background: #fff;
+        color: #1f2937;
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: 1.125rem;
+        line-height: 1.7;
+        -webkit-font-smoothing: antialiased;
+      }
 
-    ._HEADING_ {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      font-weigth: 700;
-    }
+      main {
+        max-width: 48rem;
+        margin: 0 auto;
+        padding: 4rem 1.5rem;
+        overflow-wrap: break-word;
+      }
 
-    ._HEADING_ONE {
-      font-size: 2rem;
-      margin-top: 5rem;
-      margin-bottom: 2rem;
-    }
+      section + section {
+        margin-top: 6rem;
+      }
 
-    ._HEADING_TWO {
-      font-size: 1.5rem;
-      margin-top: 4rem;
-      margin-bottom: 1.5rem;
-    }
+      h1, h2, h3 {
+        line-height: 1.3;
+        text-align: center;
+      }
 
-    ._HEADING_THREE {
-      font-size: 1.25rem;
-      margin-top: 3rem;
-      margin-bottom: 1rem;
-    }
+      h1 {
+        margin: 2rem 0;
+        font-size: 2rem;
+      }
 
-    ._TEXT_ {
-      text-align: justify;
-      text-justify: inter-word;
-    }
+      h2 {
+        margin: 3rem 0 1.5rem;
+        font-size: 1.5rem;
+      }
 
-    ._TEXT_PARAGRAPH_ {
-      text-indent: 1.75rem;
-    }
+      h3 {
+        margin: 2rem 0 1rem;
+        font-size: 1.25rem;
+      }
 
-    ._TEXT_LIST_ {
-      display: list-item;
-      list-style: inside;
-    }
+      p {
+        text-align: justify;
+        text-indent: 1.75rem;
+      }
 
-    ._TEXT_CHECKBOX_ {
-      display: flex;
-      align-items: center;
-      gap: 0.25rem;
-    }
+      ul {
+        margin: 0.5rem 0;
+        padding-left: 3.25rem;
+      }
 
-    ._PAGE_BREAK_ {
-      padding: 20rem 0;
-    }
+      a {
+        color: inherit;
+      }
 
-    ._LINE_BREAK_ {
-      padding: 1.5rem 0;
-    }
+      figure {
+        margin: 1.5rem 0;
+      }
 
-    ._IMAGE_ {
-      
-    }
+      img {
+        display: inline-block;
+        max-width: 100%;
+        height: auto;
+        vertical-align: middle;
+      }
 
-    ._DRAU_ {
-      
-    }
+      .full {
+        width: 100%;
+      }
 
-    ._FAKE_INDENT_ {
-      margin-left: 3.25rem;
-    }
-  `
+      .left {
+        text-align: left;
+      }
+
+      .center {
+        text-align: center;
+      }
+
+      .right {
+        text-align: right;
+      }
+
+      .checkbox {
+        display: flex;
+        align-items: baseline;
+        gap: 0.5rem;
+        padding-left: 1.75rem;
+      }
+
+      .line-break {
+        height: 1.7em;
+      }
+
+      .page-break {
+        margin: 4rem 0;
+        border: 0;
+        border-top: 1px solid #d1d5db;
+      }
+
+      @media print {
+        main {
+          max-width: none;
+          padding: 0;
+        }
+
+        section + section {
+          margin-top: 0;
+          break-before: page;
+        }
+
+        h1, h2, h3 {
+          break-after: avoid;
+        }
+
+        figure {
+          break-inside: avoid;
+        }
+
+        .page-break {
+          margin: 0;
+          border: 0;
+          break-after: page;
+        }
+      }
+    `
+
+export interface HtmlDocument {
+  lang: string
+  title: string
+  author?: string
+  description?: string
+  keywords?: string
 }
 
-export const HTML = (content: string, { project }: ProjectObject) => {
-  return `
-    <html lang="pt-BR">
-      <head>
-        <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>${project.nameRaw}</title>
-      </head>
-      <style>
-        ${STYLES()}
-      </style>
-      <body>
-        <main>
-          ${content}
-        </main>
-      </body>
-    </html>
-  `
+const META = (name: string, content?: string) =>
+  content?.trim()
+    ? `\n    <meta name="${name}" content="${escapeAttribute(content)}">`
+    : ''
+
+export const HTML = (content: string, doc: HtmlDocument) => `<!DOCTYPE html>
+<html lang="${escapeAttribute(doc.lang)}">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>${escapeText(doc.title)}</title>${META('author', doc.author)}${META('description', doc.description)}${META('keywords', doc.keywords)}
+    <style>${STYLES()}</style>
+  </head>
+  <body>
+    <main>
+${content}
+    </main>
+  </body>
+</html>
+`
+
+export const CHAPTER = (content: string) => `<section>\n${content}\n</section>`
+
+export const PARAGRAPH = (text: string) => `<p>${text}</p>`
+
+export const HEADING = (level: 1 | 2 | 3, text: string) =>
+  `<h${level}>${text}</h${level}>`
+
+export const PAGE_BREAK = () => `<hr class="page-break">`
+
+export const LINE_BREAK = () => `<div class="line-break"></div>`
+
+export const IMAGE = ({ raw, external }: Entity) => {
+  const image = external?.image
+  const alignment = image?.alignment ?? 'full'
+  const full = alignment === 'full'
+  const name = image?.name.startsWith('__') ? '' : (image?.name ?? '')
+
+  const position = ['left', 'center', 'right'].includes(alignment)
+    ? ` class="${alignment}"`
+    : ''
+  const size =
+    !full && image?.size.width ? ` width="${Number(image.size.width)}"` : ''
+
+  return `<figure${position}><img src="${escapeAttribute(raw)}" alt="${escapeAttribute(name)}"${full ? ' class="full"' : size}></figure>`
 }
 
-export const PARAGRAPH = (text: string) => {
-  return `
-    <p class="_BLOCK_ _TEXT_ _TEXT_PARAGRAPH_">${text}</p>
-  `
-}
+// as an image (not inline SVG): nothing inside the drawing can run
+export const DRAU = (svg: string) =>
+  `<figure><img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}" alt="" class="full"></figure>`
 
-export const HEADING_ONE = (text: string) => {
-  return `
-    <h1 class="_BLOCK_ _HEADING_ _HEADING_ONE">${text}</h1>
-  `
-}
+export const LIST_ITEM = (text: string) => `<li>${text}</li>`
 
-export const HEADING_TWO = (text: string) => {
-  return `
-    <h2 class="_BLOCK_ _HEADING_ _HEADING_TWO">${text}</h2>
-  `
-}
+export const LIST = (items: string[]) => `<ul>\n${items.join('\n')}\n</ul>`
 
-export const HEADING_THREE = (text: string) => {
-  return `
-    <h3 class="_BLOCK_ _HEADING_ _HEADING_THREE">${text}</h3>
-  `
-}
-
-export const PAGE_BREAK = () => {
-  return `
-    <div class="_BLOCK_ _PAGE_BREAK_" />
-  `
-}
-
-export const LINE_BREAK = () => {
-  return `
-    <div class="_BLOCK_ _LINE_BREAK_" />
-  `
-}
-
-export const IMAGE = (data: string) => {
-  return `
-    <img alt="A generated image" src="${data}" class="_BLOCK_ _IMAGE_" style="width: 100%;" />
-  `
-}
-
-export const DRAU = (svg: string) => {
-  return `
-    <div class="_BLOCK_ _DRAU_">${svg}</div>
-  `
-}
-
-export const LIST = (text: string) => {
-  return `
-    <div class="_FAKE_INDENT_ _BLOCK_ _TEXT_">
-      <p class="_TEXT_LIST_">${text}</p>
-    </div>
-  `
-}
-
-export const CHECKBOX = ({ raw, external }: Entity) => {
-  return `
-    <div class="_FAKE_INDENT_ _BLOCK_ _TEXT_ _TEXT_CHECKBOX_">
-      <input type="checkbox" ${external?.checkbox?.select ? 'checked' : ''}>
-      <p>${raw}</p>
-    </div>
-  `
-}
+export const CHECKBOX = (text: string, checked: boolean) =>
+  `<div class="checkbox"><input type="checkbox" disabled${checked ? ' checked' : ''}><span>${text}</span></div>`
