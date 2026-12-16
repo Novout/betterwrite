@@ -6,6 +6,7 @@ import {
 } from 'better-write-types'
 import { On } from 'better-write-plugin-core'
 import { mapText } from 'better-write-contenteditable-ast'
+import { escapeContent, escapeText } from './xml'
 // @ts-ignore
 import { Epub, ready } from 'epub-gen3/browser'
 
@@ -45,8 +46,14 @@ export const PluginEpubSet = (
 
       for (const entity of list) {
         if (isValidType(entity)) {
-          const purged = fixBold(hooks.substitution.purge(entity.raw))
-          data.push(options.bionicReading ? bionicHtml(purged) : purged)
+          const purged = escapeContent(
+            fixBold(hooks.substitution.purge(entity.raw)),
+          )
+
+          // the first text is the chapter title, also used in the table of
+          // contents, where tags are not allowed
+          if (!data.length) data.push(purged.replace(/<[^>]*>/g, ''))
+          else data.push(options.bionicReading ? bionicHtml(purged) : purged)
         }
       }
 
@@ -61,11 +68,11 @@ export const PluginEpubSet = (
 
     const epub = new Epub(
       {
-        title: stores.PROJECT.nameRaw,
-        author: stores.PROJECT.creator,
-        description: stores.PROJECT.subject,
-        publisher: stores.PROJECT.producer,
-        tocTitle: stores.PROJECT.nameRaw ?? undefined,
+        title: escapeText(stores.PROJECT.nameRaw),
+        author: escapeText(stores.PROJECT.creator),
+        description: escapeText(stores.PROJECT.subject),
+        publisher: escapeText(stores.PROJECT.producer),
+        tocTitle: escapeText(stores.PROJECT.nameRaw),
         lang: 'en',
         fonts: [],
         version: 3,

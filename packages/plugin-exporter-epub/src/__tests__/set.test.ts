@@ -18,12 +18,13 @@ vi.mock('epub-gen3/browser', () => ({
 const generate = async (options?: { bionicReading: boolean }) => {
   let run: any
   const entity = { type: 'paragraph', raw: 'old' }
+  const title = { type: 'heading-one', raw: 'A & <b>B</b>' }
   const toast = { success: vi.fn(), error: vi.fn() }
 
   PluginEpubSet(
     { on: (_: string, cb: any) => (run = cb) } as any,
     {
-      PROJECT: { nameRaw: 'x', chapters: [{ entities: [entity] }] },
+      PROJECT: { nameRaw: 'x', chapters: [{ entities: [title, entity] }] },
     } as any,
     {
       storage: {
@@ -41,18 +42,19 @@ const generate = async (options?: { bionicReading: boolean }) => {
   run(options)
   await vi.waitFor(() => expect(toast.success).toHaveBeenCalled())
 
-  return books.at(-1)![0][0]
+  return books.at(-1)![0]
 }
 
 describe('epub exporter', () => {
   // same event of the shortcut: no options
   it('includes the text saved right before generating', async () => {
-    expect(await generate()).toBe('new <b>typed</b>')
+    expect(await generate()).toEqual(['A &amp; B', 'new <b>typed</b>'])
   })
 
   it('does not break tags in bionic reading', async () => {
-    expect(await generate({ bionicReading: true })).toBe(
+    expect(await generate({ bionicReading: true })).toEqual([
+      'A &amp; B',
       '<b>ne</b>w <b><b>typ</b>ed</b>',
-    )
+    ])
   })
 })
