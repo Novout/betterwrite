@@ -33,7 +33,7 @@
           >
             <InputBoolean v-model="chapter.select" />
             <p class="flex-1 w-72 text-base md:text-lg truncate">
-              {{ chapter.page.entities[0].raw }}
+              {{ getTitle(chapter.page) }}
             </p>
           </div>
         </div>
@@ -50,7 +50,8 @@
   import { useAbsoluteStore } from '@/store/absolute'
   import { useI18n } from 'vue-i18n'
   import { usePlugin } from 'better-write-plugin-core'
-  import type { ColorSchema } from 'better-write-types'
+  import { parse } from 'better-write-contenteditable-ast'
+  import type { ColorSchema, ContextState } from 'better-write-types'
   import { useProject } from '@/use/project'
   import { useToast } from 'vue-toastification'
   import useEmitter from '@/use/emitter'
@@ -85,6 +86,11 @@
 
   const chapters = ref(project.utils().getChaptersSelection())
   const color = ref<ColorSchema>('RGB')
+
+  const getTitle = (page: ContextState) =>
+    parse(page.entities[0]?.raw || page.title || '')
+      .map(({ text }) => text)
+      .join('')
 
   const inGenerate = ref<boolean>(false)
 

@@ -713,9 +713,6 @@ importers:
       better-write-google-fonts-api:
         specifier: ^1.4.2
         version: link:../google-fonts-api
-      better-write-image-converter:
-        specifier: ^1.4.2
-        version: link:../image-converter
       better-write-plugin-core:
         specifier: ^1.4.2
         version: link:../plugin-core
@@ -725,6 +722,12 @@ importers:
       better-write-types:
         specifier: ^1.4.2
         version: link:../types
+      file-saver:
+        specifier: 2.0.5
+        version: 2.0.5
+      pdfmake:
+        specifier: 0.3.0-beta.18
+        version: 0.3.0-beta.18
       vue:
         specifier: 3.5.47
         version: 3.5.47(typescript@6.0.3)

@@ -1,4 +1,5 @@
 import { usePDF } from 'vue3-pdfmake'
+import { saveAs } from 'file-saver'
 import { On, getWatermark, Watermark } from 'better-write-plugin-core'
 import {
   ColorSchema,
@@ -8,60 +9,45 @@ import {
   PDFDocOptions,
   PluginTypes,
   ProjectStateTemplatesGenerator,
-  Maybe,
 } from 'better-write-types'
-import { nextTick, computed } from 'vue-demi'
+import { computed } from 'vue-demi'
 import { getPDFUtils } from 'better-write-plugin-theme'
-import { getStandardVFS } from './vfs'
-import { ImageToForcePNG } from 'better-write-image-converter'
-import { getRows, parse } from 'better-write-contenteditable-ast'
+import { getLines, parse } from 'better-write-contenteditable-ast'
 import { HEXToCMYK } from 'better-write-color-converter'
-import { get } from 'better-write-google-fonts-api'
+import { createFonts } from './fonts'
+import { getPDFImage } from './images'
+
+/** images used by the document, already in a format accepted by the PDF */
+interface PDFAssets {
+  cover: string | null
+  main: string | null
+  lineBreak: string | null
+}
 
 export const PluginPDFSet = (
   emitter: PluginTypes.PluginEmitter,
   stores: PluginTypes.PluginStores,
   hooks: PluginTypes.PluginHooks,
 ) => {
-  let __FIRST__HEADING__ONE__ = true
   let __LIST__: any = {
     arr: [],
     exists: false,
   }
 
-  const initGoogleFonts = async () => {
-    // don't force google fonts request
-    if (stores.PDF.normalize.length !== 0) return
-
-    const { normalize, names } = await get({
-      key: hooks.env.googleFontsKey(),
-      maxFonts: hooks.env.googleMaxFonts(),
-      requiredFonts: ['EB Garamond', 'Cormorant Garamond'],
-      globalStyle: true,
-    })
-
-    stores.PDF.loadFonts({ names, normalize })
-  }
-
-  const online = hooks.vueuse.core.useOnline()
   const pdfmake = usePDF()
+  const fonts = createFonts(stores, hooks, pdfmake)
+
+  let generating = false
+  let brokenImages = 0
 
   const isTheme = computed(() => stores.PDF.styles.switcher.theme)
 
   const utils = () => {
-    const isOnline = () => {
-      return online.value && stores.PDF.normalize.length !== 0
-    }
-
     const getColor = (
       color: string,
       setter: ColorSchema,
     ): ColorSchemaReturn => {
       return setter === 'CMYK' ? HEXToCMYK(color, 'pdfmake') : color
-    }
-
-    const correctFontInject = (font: string) => {
-      return isOnline() ? font : 'Roboto'
     }
 
     const getEntityGenerator = (
@@ -74,151 +60,78 @@ export const PluginPDFSet = (
       return generator
     }
 
-    return { isOnline, getColor, correctFontInject, getEntityGenerator }
+    /** custom style of the block, only when it is active and still exists */
+    const getCustomStyle = (entity: Entity) =>
+      entity.external?.paragraph?.active
+        ? getEntityGenerator(entity)
+        : undefined
+
+    /** text as the writer sees it, without the HTML and with substitutions */
+    const getPlainText = (raw: string) =>
+      parse(hooks.substitution.purge(raw))
+        .map(({ text }) => text)
+        .join('')
+        .trim()
+
+    /** [width, height] of the page, in the chosen orientation */
+    const getPageSize = (): [number, number] => {
+      const [a, b] = hooks.defines.pdf().base().pageSizeFixes()[
+        stores.PDF.styles.base.pageSize
+      ]
+
+      return transform().pageOrientation(
+        stores.PDF.styles.base.pageOrientation,
+      ) === 'landscape'
+        ? [Math.max(a, b), Math.min(a, b)]
+        : [Math.min(a, b), Math.max(a, b)]
+    }
+
+    return { getColor, getCustomStyle, getPlainText, getPageSize }
+  }
+
+  /**
+   * The options are saved with the translated label, in the language of the
+   * moment, so every language is searched for the original value.
+   */
+  const fromLabel = <T extends string>(
+    label: string,
+    options: readonly T[],
+    getLabels: (configuration: any) => Record<string, string>,
+  ): T | undefined => {
+    for (const locale of hooks.i18n.availableLocales) {
+      const { editor } = hooks.i18n.getLocaleMessage(locale)
+      const labels = getLabels(editor.pdf.configuration)
+      const option = options.find((key) => labels[key] === label)
+
+      if (option) return option
+    }
+
+    return options.find((key) => key === label)
   }
 
   const transform = () => {
-    const pageOrientation = (b: string) => {
-      let value: Maybe<string> = null
-      let __STOP__: boolean = false
+    const pageOrientation = (b: string) =>
+      fromLabel(b, ['portrait', 'landscape'] as const, (c) => c.orientation)
 
-      hooks.i18n.availableLocales.forEach((locale: string) => {
-        if (__STOP__) return
+    const footerStyle = (b: string) =>
+      fromLabel(b, ['simple', 'counter'] as const, (c) => c.footer.style)
 
-        const { editor } = hooks.i18n.getLocaleMessage(locale)
+    const summaryStyle = (b: string) =>
+      fromLabel(b, ['default'] as const, (c) => c.summary.style)
 
-        switch (b) {
-          case editor.pdf.configuration.orientation.portrait:
-            __STOP__ = true
-            value = 'portrait'
-            break
-          case editor.pdf.configuration.orientation.landscape:
-            __STOP__ = true
-            value = 'landscape'
-            break
-          default:
-            __STOP__ = false
-        }
-      })
+    const alignment = (b: string) =>
+      fromLabel(
+        b,
+        ['default', 'left', 'center', 'right'] as const,
+        (c) => c.alignment,
+      )
 
-      return value
-    }
-
-    const footerStyle = (b: string) => {
-      let value: Maybe<string> = null
-      let __STOP__: boolean = false
-
-      hooks.i18n.availableLocales.forEach((locale: string) => {
-        if (__STOP__) return
-
-        const { editor } = hooks.i18n.getLocaleMessage(locale)
-
-        switch (b) {
-          case editor.pdf.configuration.footer.style.simple:
-            __STOP__ = true
-            value = 'simple'
-            break
-          case editor.pdf.configuration.footer.style.counter:
-            __STOP__ = true
-            value = 'counter'
-            break
-          default:
-            __STOP__ = false
-        }
-      })
-
-      return value
-    }
-
-    const summaryStyle = (b: string) => {
-      let value: Maybe<string> = null
-      let __STOP__: boolean = false
-
-      hooks.i18n.availableLocales.forEach((locale: string) => {
-        if (__STOP__) return
-
-        const { editor } = hooks.i18n.getLocaleMessage(locale)
-
-        switch (b) {
-          case editor.pdf.configuration.summary.style.default:
-            __STOP__ = true
-            value = 'default'
-            break
-          default:
-            __STOP__ = false
-        }
-      })
-
-      return value
-    }
-
-    const alignment = (b: string): string => {
-      let value: Maybe<string> = null
-      let __STOP__: boolean = false
-
-      hooks.i18n.availableLocales.forEach((locale: string) => {
-        if (__STOP__) return
-
-        const { editor } = hooks.i18n.getLocaleMessage(locale)
-
-        switch (b) {
-          case editor.pdf.configuration.alignment.default:
-            __STOP__ = true
-            value = 'default'
-            break
-          case editor.pdf.configuration.alignment.left:
-            __STOP__ = true
-            value = 'left'
-            break
-          case editor.pdf.configuration.alignment.center:
-            __STOP__ = true
-            value = 'center'
-            break
-          case editor.pdf.configuration.alignment.right:
-            __STOP__ = true
-            value = 'right'
-            break
-          default:
-            __STOP__ = false
-        }
-      })
-
-      return value || b
-    }
-
-    const entityAlignment = (b: string): string => {
-      let value: Maybe<string> = null
-      let __STOP__: boolean = false
-
-      hooks.i18n.availableLocales.forEach((locale: string) => {
-        if (__STOP__) return
-
-        const { editor } = hooks.i18n.getLocaleMessage(locale)
-
-        switch (b) {
-          case editor.pdf.configuration.alignment.justify:
-            __STOP__ = true
-            value = 'justify'
-            break
-          case editor.pdf.configuration.alignment.left:
-            __STOP__ = true
-            value = 'left'
-            break
-          case editor.pdf.configuration.alignment.center:
-            __STOP__ = true
-            value = 'center'
-            break
-          case editor.pdf.configuration.alignment.right:
-            __STOP__ = true
-            value = 'right'
-            break
-          default:
-            __STOP__ = false
-        }
-      })
-
-      return value || b
-    }
+    const entityAlignment = (b: string) =>
+      fromLabel(
+        b,
+        ['justify', 'left', 'center', 'right'] as const,
+        (c) => c.alignment,
+      )
 
     return {
       pageOrientation,
@@ -229,33 +142,15 @@ export const PluginPDFSet = (
     }
   }
 
-  const getIndent = (entity?: Entity) => {
-    if (!entity) return ''
+  const getIndent = (entity: Entity): number =>
+    utils().getCustomStyle(entity)?.indent ?? stores.PDF.styles.paragraph.indent
 
-    const generator = utils().getEntityGenerator(entity)
-
-    let indent = ''
-
-    const quantity =
-      entity.external?.paragraph?.active && generator?.indent
-        ? generator.indent
-        : stores.PDF.styles.paragraph.indent
-
-    for (let i = 0; i < quantity; i++) {
-      indent += ' '
-    }
-
-    return indent
-  }
-
-  const generate = (options: PDFDocOptions) => {
+  const generate = (options: PDFDocOptions, assets: PDFAssets) => {
     const { theme } = getPDFUtils()
 
     const headingOne = (entity: Entity) => {
-      __FIRST__HEADING__ONE__ = false
-
       return {
-        text: entity.raw,
+        text: utils().getPlainText(entity.raw),
         margin: [
           base().pageMargins[0],
           stores.PDF.styles.headingOne.margin.top,
@@ -264,8 +159,7 @@ export const PluginPDFSet = (
         ],
         pageBreak:
           stores.PDF.styles.headingOne.breakPage &&
-          !hooks.project.isBlankProject() &&
-          !__FIRST__HEADING__ONE__
+          !hooks.project.isBlankProject()
             ? 'before'
             : undefined,
         style: 'heading-one',
@@ -278,7 +172,7 @@ export const PluginPDFSet = (
 
     const headingTwo = (entity: Entity) => {
       return {
-        text: entity.raw,
+        text: utils().getPlainText(entity.raw),
         margin: [
           base().pageMargins[0],
           stores.PDF.styles.headingTwo.margin.top,
@@ -296,7 +190,7 @@ export const PluginPDFSet = (
 
     const headingThree = (entity: Entity) => {
       return {
-        text: entity.raw,
+        text: utils().getPlainText(entity.raw),
         margin: [
           base().pageMargins[0],
           stores.PDF.styles.headingThree.margin.top,
@@ -308,40 +202,36 @@ export const PluginPDFSet = (
     }
 
     const paragraph = (entity: Entity) => {
-      const generator = utils().getEntityGenerator(entity)
+      const generator = utils().getCustomStyle(entity)
 
-      const obj =
-        entity.external?.paragraph?.active && generator
-          ? {
-              font: utils().correctFontInject(generator.font),
-              fontSize: generator.fontSize,
-              lineHeight: generator.lineHeight,
-              alignment: transform().entityAlignment(generator.alignment),
-              characterSpacing: generator.characterSpacing,
-              color: utils().getColor(generator.color, options.color),
-              background: utils().getColor(generator.background, options.color),
-              italics: generator.italics,
-              bold: generator.bold,
-            }
-          : {}
+      const obj: Record<string, any> = generator
+        ? {
+            font: fonts.resolve(generator.font),
+            fontSize: generator.fontSize,
+            lineHeight: generator.lineHeight,
+            alignment: transform().entityAlignment(generator.alignment),
+            characterSpacing: generator.characterSpacing,
+            color: utils().getColor(generator.color, options.color),
+            // white is the default, and would cover the theme and the images
+            ...(generator.background?.toUpperCase() !== '#FFFFFF'
+              ? {
+                  background: utils().getColor(
+                    generator.background,
+                    options.color,
+                  ),
+                }
+              : {}),
+            italics: generator.italics,
+            bold: generator.bold,
+          }
+        : {}
 
       let indent = ''
 
-      const quantity =
-        entity.external?.paragraph?.active && generator?.indent
-          ? generator.indent
-          : stores.PDF.styles.paragraph.indent
-
-      for (let i = 0; i < quantity; i++) {
-        if (entity.type === 'paragraph') {
-          indent += '\t'
-        }
-      }
-
-      if (entity.type === 'checkbox') indent += '\t'
+      if (entity.type === 'paragraph') indent = '\t'.repeat(getIndent(entity))
 
       const getParagraphs = () => {
-        const rows = getRows(entity.raw)
+        const rows = getLines(hooks.substitution.purge(entity.raw))
 
         return rows.map((row: string) => {
           return {
@@ -358,7 +248,7 @@ export const PluginPDFSet = (
         ast.forEach(({ text, italic, bold, underline }) => {
           const und = underline ? { decoration: 'underline' } : {}
 
-          if (options.bionicReading) {
+          if (options.bionicReading ?? stores.ABSOLUTE.bionicReading) {
             text.split(/(\s+)/).forEach((chunk) => {
               if (/^\s+$/.test(chunk) || chunk === '') {
                 arr.push({ text: chunk, italics: italic, bold, ...und })
@@ -388,15 +278,15 @@ export const PluginPDFSet = (
 
       return {
         text: getParagraphs(),
-        style: entity.external?.paragraph?.active ? 'none' : 'paragraph',
+        style: generator ? 'none' : 'paragraph',
         preserveLeadingSpaces: true,
         margin: [
           base().pageMargins[0],
-          entity.external?.paragraph?.active && generator
+          generator
             ? generator.margin.top
             : stores.PDF.styles.paragraph.margin.top,
           base().pageMargins[2],
-          entity.external?.paragraph?.active && generator
+          generator
             ? generator.margin.bottom
             : stores.PDF.styles.paragraph.margin.bottom,
         ],
@@ -405,24 +295,21 @@ export const PluginPDFSet = (
     }
 
     const list = async (entity: Entity) => {
-      const generator = utils().getEntityGenerator(entity)
-      const p = await paragraph(entity)
+      const generator = utils().getCustomStyle(entity)
+      const { style: _, preserveLeadingSpaces: __, ...p } = paragraph(entity)
 
       const indent = getIndent(entity)
 
       __LIST__.arr.push({
-        text: p.text,
-        style: entity.external?.paragraph?.active ? 'none' : 'text',
-        font: p.font,
-        fontSize: p.fontSize,
-        characterSpacing: p.characterSpacing,
+        ...p,
+        style: generator ? 'none' : 'text',
         margin: [
-          base().pageMargins[0] + indent.length * 10,
-          entity.external?.paragraph?.active && generator
+          base().pageMargins[0] + indent * 10,
+          generator
             ? generator.margin.top
             : stores.PDF.styles.paragraph.margin.top,
           base().pageMargins[2],
-          entity.external?.paragraph?.active && generator
+          generator
             ? generator.margin.bottom
             : stores.PDF.styles.paragraph.margin.bottom,
         ],
@@ -432,8 +319,8 @@ export const PluginPDFSet = (
     }
 
     const checkbox = async (entity: Entity) => {
-      const generator = utils().getEntityGenerator(entity)
-      const p = await paragraph(entity)
+      const generator = utils().getCustomStyle(entity)
+      const { style: _, preserveLeadingSpaces: __, ...p } = paragraph(entity)
 
       const indent = getIndent(entity)
 
@@ -445,13 +332,12 @@ export const PluginPDFSet = (
               {
                 border: [false, false, false, false],
                 margin: [
-                  base().pageMargins[0] + -4 + indent.length * 10,
-                  entity.external?.paragraph?.active && generator
+                  base().pageMargins[0] + -4 + indent * 10,
+                  generator
                     ? generator.margin.top
                     : stores.PDF.styles.paragraph.margin.top,
-                  ,
                   base().pageMargins[2],
-                  entity.external?.paragraph?.active && generator
+                  generator
                     ? generator.margin.bottom
                     : stores.PDF.styles.paragraph.margin.bottom,
                 ],
@@ -462,13 +348,10 @@ export const PluginPDFSet = (
               },
               {
                 border: [false, false, false, false],
-                text: p.text,
-                font: p.font,
-                fontSize: p.fontSize,
-                characterSpacing: p.characterSpacing,
-                style: entity.external?.paragraph?.active ? 'none' : 'text',
+                ...p,
+                style: generator ? 'none' : 'text',
                 margin: [
-                  p.margin[0] + 7 + indent.length * 10,
+                  p.margin[0] + 9 + indent * 10,
                   0,
                   base().pageMargins[2],
                   0,
@@ -489,28 +372,9 @@ export const PluginPDFSet = (
     }
 
     const lineBreak = (fixed: boolean = true) => {
-      if (
-        stores.PDF.styles.lineBreak.image.data &&
-        stores.PDF.styles.lineBreak.image.active &&
-        fixed
-      ) {
-        if (stores.PDF.styles.lineBreak.image.data.startsWith('<svg')) {
-          return {
-            svg: stores.PDF.styles.lineBreak.image.data,
-            width: stores.PDF.styles.lineBreak.image.width,
-            height: stores.PDF.styles.lineBreak.image.height,
-            alignment: 'center',
-            margin: [
-              0,
-              stores.PDF.styles.lineBreak.spacing,
-              0,
-              stores.PDF.styles.lineBreak.spacing,
-            ],
-          }
-        }
-
+      if (assets.lineBreak && fixed) {
         return {
-          image: stores.PDF.styles.lineBreak.image.data,
+          image: 'line-break',
           width: stores.PDF.styles.lineBreak.image.width,
           height: stores.PDF.styles.lineBreak.image.height,
           alignment: 'center',
@@ -531,65 +395,59 @@ export const PluginPDFSet = (
     }
 
     const image = async (entity: Entity) => {
-      const isSvg = entity.raw.startsWith('<svg') && entity.raw.endsWith('svg>')
+      const { alignment, size } = entity.external?.image ?? {}
+      const raw = await getPDFImage(entity.raw, size)
 
-      const raw = !isSvg
-        ? entity.raw
-        : await ImageToForcePNG({
-            raw: entity.raw,
-            width: 2000,
-            height: 2000,
-          })
+      if (!raw) {
+        // a drawing that was never started has nothing to show
+        if (entity.raw && entity.raw !== hooks.env.emptyLine()) brokenImages++
 
-      if (entity.external?.image?.alignment === 'full') {
-        return {
-          image: raw,
-          width:
-            hooks.defines.pdf().base().pageSizeFixes()[
-              stores.PDF.styles.base.pageSize
-            ][0] -
-            base().pageMargins[0] -
-            base().pageMargins[2],
-          margin: [base().pageMargins[0], 10, base().pageMargins[2], 10],
-        }
-      } else if (entity.external?.image?.alignment === 'auto') {
-        return {
-          image: raw,
-          margin: [base().pageMargins[0], 10, base().pageMargins[2], 10],
-        }
-      } else {
-        return {
-          image: raw,
-          width: entity.external?.image?.size.width,
-          height: entity.external?.image?.size.height,
-          alignment: entity.external?.image?.alignment,
-          margin: [
-            entity.external?.image?.alignment === 'center'
-              ? 0
-              : base().pageMargins[0],
-            10,
-            entity.external?.image?.alignment === 'right' ||
-            entity.external?.image?.alignment === 'center'
-              ? 0
-              : base().pageMargins[2],
-            10,
-          ],
-        }
+        return
+      }
+
+      const [left, top, right, bottom] = base().pageMargins
+      const [pageWidth, pageHeight] = utils().getPageSize()
+
+      const margin = [left, 10, right, 10]
+      const maxWidth = pageWidth - left - right
+      // an image taller than the page would be cut
+      const maxHeight = pageHeight - top - bottom - 20
+
+      if (alignment === 'full')
+        return { image: raw, width: maxWidth, maxHeight, margin }
+
+      if (alignment === 'auto' || !size?.width || !size?.height)
+        return { image: raw, maxWidth, maxHeight, margin }
+
+      const scale = Math.min(1, maxWidth / size.width, maxHeight / size.height)
+
+      return {
+        image: raw,
+        width: size.width * scale,
+        height: size.height * scale,
+        alignment,
+        // pdfmake also counts the margins in the width used to align
+        margin:
+          alignment === 'center'
+            ? [0, 10]
+            : alignment === 'right'
+              ? [right, 10, 0, 10]
+              : margin,
       }
     }
 
     const frontCover = (arr: Array<any>) => {
-      if (!stores.PDF.styles.base.background.data) {
+      if (!assets.cover) {
         const defColor = utils().getColor(
-          stores.PDF.styles.paragraph.color,
+          isTheme.value ? theme.paragraph : stores.PDF.styles.paragraph.color,
           options.color,
         )
 
         let _title = {
           text: stores.PROJECT.nameRaw,
           fontSize: 42,
-          font: utils().correctFontInject(stores.PDF.styles.headingOne.font),
-          color: isTheme.value ? theme.paragraph : defColor,
+          font: fonts.resolve(stores.PDF.styles.headingOne.font),
+          color: defColor,
           alignment: 'center',
           margin: [0, 50],
         }
@@ -597,18 +455,18 @@ export const PluginPDFSet = (
         let _subject = {
           text: stores.PROJECT.subject,
           fontSize: 11,
-          font: utils().correctFontInject(stores.PDF.styles.paragraph.font),
+          font: fonts.resolve(stores.PDF.styles.paragraph.font),
           margin: [base().pageMargins[0], 50, base().pageMargins[2], 0],
-          color: isTheme.value ? theme.paragraph : defColor,
+          color: defColor,
           alignment: 'center',
         }
 
         let _creator = {
           text: stores.PROJECT.creator,
           fontSize: 11,
-          font: utils().correctFontInject(stores.PDF.styles.paragraph.font),
+          font: fonts.resolve(stores.PDF.styles.paragraph.font),
           margin: [base().pageMargins[0], 180, base().pageMargins[2], 0],
-          color: isTheme.value ? theme.paragraph : defColor,
+          color: defColor,
           alignment: 'left',
           pageBreak: 'after',
         }
@@ -620,18 +478,8 @@ export const PluginPDFSet = (
         return
       }
 
-      let _raw = {
-        image: stores.PDF.styles.base.background.data,
-        pageBreak: 'after',
-        width: hooks.defines.pdf().base().pageSizeFixes()[
-          stores.PDF.styles.base.pageSize
-        ][0],
-        height: hooks.defines.pdf().base().pageSizeFixes()[
-          stores.PDF.styles.base.pageSize
-        ][1],
-      }
-
-      arr.push(_raw)
+      // the image itself is the background of the page, to not depend on margins
+      arr.push({ text: ' ', pageBreak: 'after' })
     }
 
     const frontCoverNotExists = (arr: Array<any>) => {
@@ -658,7 +506,7 @@ export const PluginPDFSet = (
         let _text = {
           text: stores.PDF.styles.base.note.text,
           fontSize: 14,
-          font: utils().correctFontInject(stores.PDF.styles.paragraph.font),
+          font: fonts.resolve(stores.PDF.styles.paragraph.font),
           color: defColor,
           alignment: 'center',
           margin: [base().pageMargins[0], 50, base().pageMargins[2], 50],
@@ -683,17 +531,13 @@ export const PluginPDFSet = (
           toc: {
             title: {
               text: stores.PROJECT.nameRaw,
-              font: utils().correctFontInject(
-                stores.PDF.styles.base.summary.fontFamily,
-              ),
+              font: fonts.resolve(stores.PDF.styles.base.summary.fontFamily),
               fontSize: 28,
             },
           },
           pageBreak: 'after',
           alignment: 'center',
-          font: utils().correctFontInject(
-            stores.PDF.styles.base.summary.fontFamily,
-          ),
+          font: fonts.resolve(stores.PDF.styles.base.summary.fontFamily),
           style: 'summary-default',
         }
 
@@ -704,97 +548,87 @@ export const PluginPDFSet = (
     }
 
     const content = async (): Promise<Array<any>> => {
-      return new Promise(async (res) => {
-        const pages: Array<ContextState> = []
-        const arr: Array<any> = []
+      const arr: Array<any> = []
+      const pages: Array<ContextState> = options.chapters
+        ? options.chapters.filter((c) => c.select).map((c) => c.page)
+        : stores.PROJECT.chapters
 
-        if (!options?.chapters) {
-          res([])
+      __LIST__ = { arr: [], exists: false }
 
-          return
+      if (hooks.project.isCreativeProject()) {
+        stores.PDF.styles.switcher.cover
+          ? frontCover(arr)
+          : frontCoverNotExists(arr)
+        note(arr)
+        summary(arr)
+      }
+
+      const onGenerateList = (entity?: Entity) => {
+        if (__LIST__.exists && entity?.type !== 'list') {
+          arr.push({
+            // same marker of the editor and of the other exports
+            ul: __LIST__.arr,
+            style: 'text',
+          })
+
+          __LIST__.exists = false
+          __LIST__.arr = []
         }
+      }
 
-        options.chapters.forEach((chapter: any) => {
-          if (chapter.select) pages.push(chapter.page)
-        })
+      for (const page of pages) {
+        for (const entity of page.entities) {
+          let _raw: any
 
-        if (hooks.project.isCreativeProject()) {
-          stores.PDF.styles.switcher.cover
-            ? frontCover(arr)
-            : frontCoverNotExists(arr)
-          note(arr)
-          summary(arr)
-        }
+          onGenerateList(entity)
 
-        const onGenerateList = (entity?: Entity) => {
-          if (__LIST__.exists && entity?.type !== 'list') {
-            arr.push({
-              ol: __LIST__.arr,
-              ...(isTheme.value ? { color: theme.paragraph } : {}),
-              style: 'text',
-            })
-
-            __LIST__.exists = false
-            __LIST__.arr = []
-          }
-        }
-
-        for (const page of pages) {
-          for (const entity of page.entities) {
-            let _raw: any = {}
-
-            if (
-              (entity.raw === hooks.env.emptyLine() ||
-                entity.raw === '' ||
-                entity.raw === ' ') &&
-              entity.type === 'paragraph'
-            ) {
-              _raw = lineBreak(false)
-
-              if (_raw) arr.push(_raw)
-            } else {
-              onGenerateList(entity)
-
-              switch (entity.type) {
-                case 'paragraph':
-                  _raw = await paragraph(entity)
-                  break
-                case 'heading-one':
-                  _raw = await headingOne(entity)
-                  break
-                case 'heading-two':
-                  _raw = await headingTwo(entity)
-                  break
-                case 'heading-three':
-                  _raw = await headingThree(entity)
-                  break
-                case 'list':
-                  _raw = await list(entity)
-                  break
-                case 'checkbox':
-                  _raw = await checkbox(entity)
-                  break
-                case 'line-break':
-                  _raw = await lineBreak(true)
-                  break
-                case 'page-break':
-                  _raw = await pageBreak()
-                  break
-                case 'image':
-                case 'drau':
-                  _raw = await image(entity)
-                  break
-              }
-
-              if (_raw && _raw !== 'error') arr.push(_raw)
+          if (
+            (entity.raw === hooks.env.emptyLine() ||
+              entity.raw === '' ||
+              entity.raw === ' ') &&
+            entity.type === 'paragraph'
+          ) {
+            arr.push(lineBreak(false))
+          } else {
+            switch (entity.type) {
+              case 'paragraph':
+                _raw = await paragraph(entity)
+                break
+              case 'heading-one':
+                _raw = await headingOne(entity)
+                break
+              case 'heading-two':
+                _raw = await headingTwo(entity)
+                break
+              case 'heading-three':
+                _raw = await headingThree(entity)
+                break
+              case 'list':
+                _raw = await list(entity)
+                break
+              case 'checkbox':
+                _raw = await checkbox(entity)
+                break
+              case 'line-break':
+                _raw = await lineBreak(true)
+                break
+              case 'page-break':
+                _raw = await pageBreak()
+                break
+              case 'image':
+              case 'drau':
+                _raw = await image(entity)
+                break
             }
+
+            if (_raw) arr.push(_raw)
           }
         }
+      }
 
-        onGenerateList()
+      onGenerateList()
 
-        res(arr)
-      })
+      return arr
     }
 
     const base = (): Record<string, any> => {
@@ -824,7 +658,7 @@ export const PluginPDFSet = (
         )
 
         return {
-          font: utils().correctFontInject(stores.PDF.styles.paragraph.font),
+          font: fonts.resolve(stores.PDF.styles.paragraph.font),
           fontSize: stores.PDF.styles.paragraph.fontSize,
           lineHeight: stores.PDF.styles.paragraph.lineHeight,
           alignment: transform().entityAlignment(
@@ -838,14 +672,12 @@ export const PluginPDFSet = (
 
       const text = () => {
         return {
-          font: utils().correctFontInject(stores.PDF.styles.paragraph.font),
+          font: fonts.resolve(stores.PDF.styles.paragraph.font),
           fontSize: stores.PDF.styles.paragraph.fontSize,
-          color: isTheme.value
-            ? theme.paragraph
-            : utils().getColor(
-                stores.PDF.styles.paragraph.color,
-                options.color,
-              ),
+          color: utils().getColor(
+            isTheme.value ? theme.paragraph : stores.PDF.styles.paragraph.color,
+            options.color,
+          ),
         }
       }
 
@@ -862,7 +694,7 @@ export const PluginPDFSet = (
         )
 
         return {
-          font: utils().correctFontInject(stores.PDF.styles.headingOne.font),
+          font: fonts.resolve(stores.PDF.styles.headingOne.font),
           fontSize: stores.PDF.styles.headingOne.fontSize,
           lineHeight: stores.PDF.styles.headingOne.lineHeight,
           bold: stores.PDF.styles.headingOne.bold,
@@ -889,7 +721,7 @@ export const PluginPDFSet = (
         )
 
         return {
-          font: utils().correctFontInject(stores.PDF.styles.headingTwo.font),
+          font: fonts.resolve(stores.PDF.styles.headingTwo.font),
           fontSize: stores.PDF.styles.headingTwo.fontSize,
           lineHeight: stores.PDF.styles.headingTwo.lineHeight,
           bold: stores.PDF.styles.headingTwo.bold,
@@ -916,7 +748,7 @@ export const PluginPDFSet = (
         )
 
         return {
-          font: utils().correctFontInject(stores.PDF.styles.headingThree.font),
+          font: fonts.resolve(stores.PDF.styles.headingThree.font),
           fontSize: stores.PDF.styles.headingThree.fontSize,
           lineHeight: stores.PDF.styles.headingThree.lineHeight,
           bold: stores.PDF.styles.headingThree.bold,
@@ -937,9 +769,7 @@ export const PluginPDFSet = (
         )
 
         return {
-          font: utils().correctFontInject(
-            stores.PDF.styles.base.summary.fontFamily,
-          ),
+          font: fonts.resolve(stores.PDF.styles.base.summary.fontFamily),
           fontSize: stores.PDF.styles.base.summary.fontSize,
           margin: [base().pageMargins[0], 30, base().pageMargins[2], 30],
           color: defColor,
@@ -956,12 +786,8 @@ export const PluginPDFSet = (
           type: 'rect',
           x: 0,
           y: 0,
-          w: hooks.defines.pdf().base().pageSizeFixes()[
-            stores.PDF.styles.base.pageSize
-          ][0],
-          h: hooks.defines.pdf().base().pageSizeFixes()[
-            stores.PDF.styles.base.pageSize
-          ][1],
+          w: utils().getPageSize()[0],
+          h: utils().getPageSize()[1],
           color: defColor,
         }
       }
@@ -980,27 +806,23 @@ export const PluginPDFSet = (
     return { content, styles, base }
   }
 
-  const doc = async (options: PDFDocOptions) => {
+  const doc = async (options: PDFDocOptions, assets: PDFAssets) => {
     const encrypt = () => {
-      return stores.PDF.styles.switcher.encryption
-        ? {
-            userPassword: stores.PDF.encryption.userPassword,
-            ownerPassword: stores.PDF.encryption.ownerPassword,
-            permissions: {
-              printing: stores.PDF.permissions.printing,
-              modifying: stores.PDF.permissions.modifying,
-              copying: stores.PDF.permissions.copying,
-              annotating: stores.PDF.permissions.annotating,
-              fillingForms: stores.PDF.permissions.fillingForms,
-              contentAccessibility: stores.PDF.permissions.contentAccessibility,
-              documentAssembly: stores.PDF.permissions.documentAssembly,
-            },
-          }
-        : {}
+      if (!stores.PDF.styles.switcher.encryption) return {}
+
+      const { encryption, permissions } = stores.PROJECT.pdf
+
+      return {
+        // AES-128 and the detailed permissions (older versions are 40 bits)
+        version: '1.7',
+        userPassword: encryption.userPassword,
+        ownerPassword: encryption.ownerPassword,
+        permissions: { ...permissions },
+      }
     }
 
     const page = () => {
-      const gen = generate(options)
+      const gen = generate(options, assets)
 
       return {
         pageSize: gen.base().pageSize,
@@ -1017,7 +839,7 @@ export const PluginPDFSet = (
     const info = () => {
       return {
         info: {
-          title: stores.PROJECT.name,
+          title: stores.PROJECT.nameRaw,
           author: stores.PROJECT.creator,
           subject: stores.PROJECT.subject,
           producer: 'betterwrite.io',
@@ -1028,6 +850,10 @@ export const PluginPDFSet = (
 
     const images = () => {
       return {
+        // by name, so an image used in every page is saved only once
+        ...(assets.cover ? { cover: assets.cover } : {}),
+        ...(assets.main ? { main: assets.main } : {}),
+        ...(assets.lineBreak ? { 'line-break': assets.lineBreak } : {}),
         checked:
           'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAQAAACROWYpAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAF+2lUWHRYTUw6Y29tLmFkb2JlLnhtcAAAAAAAPD94cGFja2V0IGJlZ2luPSLvu78iIGlkPSJXNU0wTXBDZWhpSHpyZVN6TlRjemtjOWQiPz4gPHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyIgeDp4bXB0az0iQWRvYmUgWE1QIENvcmUgNS42LWMxNDAgNzkuMTYwNDUxLCAyMDE3LzA1LzA2LTAxOjA4OjIxICAgICAgICAiPiA8cmRmOlJERiB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiPiA8cmRmOkRlc2NyaXB0aW9uIHJkZjphYm91dD0iIiB4bWxuczp4bXA9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC8iIHhtbG5zOmRjPSJodHRwOi8vcHVybC5vcmcvZGMvZWxlbWVudHMvMS4xLyIgeG1sbnM6cGhvdG9zaG9wPSJodHRwOi8vbnMuYWRvYmUuY29tL3Bob3Rvc2hvcC8xLjAvIiB4bWxuczp4bXBNTT0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wL21tLyIgeG1sbnM6c3RFdnQ9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9zVHlwZS9SZXNvdXJjZUV2ZW50IyIgeG1wOkNyZWF0b3JUb29sPSJBZG9iZSBQaG90b3Nob3AgQ0MgMjAxOCAoTWFjaW50b3NoKSIgeG1wOkNyZWF0ZURhdGU9IjIwMTktMTItMzBUMDE6Mzc6MjArMDE6MDAiIHhtcDpNb2RpZnlEYXRlPSIyMDE5LTEyLTMwVDAxOjM4OjI4KzAxOjAwIiB4bXA6TWV0YWRhdGFEYXRlPSIyMDE5LTEyLTMwVDAxOjM4OjI4KzAxOjAwIiBkYzpmb3JtYXQ9ImltYWdlL3BuZyIgcGhvdG9zaG9wOkNvbG9yTW9kZT0iMSIgcGhvdG9zaG9wOklDQ1Byb2ZpbGU9IkRvdCBHYWluIDIwJSIgeG1wTU06SW5zdGFuY2VJRD0ieG1wLmlpZDowNzVjYjZmMy1jNGIxLTRiZjctYWMyOS03YzUxMWY5MWJjYzQiIHhtcE1NOkRvY3VtZW50SUQ9ImFkb2JlOmRvY2lkOnBob3Rvc2hvcDo5ZTM1YTc3ZC0zNDM0LTI5NGQtYmEwOC1iY2I5MjYyMjBiOGIiIHhtcE1NOk9yaWdpbmFsRG9jdW1lbnRJRD0ieG1wLmRpZDowYzc2MDY3Ny0xNDcwLTRlZDUtOGU4ZS1kNTdjODJlZDk1Y2UiPiA8eG1wTU06SGlzdG9yeT4gPHJkZjpTZXE+IDxyZGY6bGkgc3RFdnQ6YWN0aW9uPSJjcmVhdGVkIiBzdEV2dDppbnN0YW5jZUlEPSJ4bXAuaWlkOjBjNzYwNjc3LTE0NzAtNGVkNS04ZThlLWQ1N2M4MmVkOTVjZSIgc3RFdnQ6d2hlbj0iMjAxOS0xMi0zMFQwMTozNzoyMCswMTowMCIgc3RFdnQ6c29mdHdhcmVBZ2VudD0iQWRvYmUgUGhvdG9zaG9wIENDIDIwMTggKE1hY2ludG9zaCkiLz4gPHJkZjpsaSBzdEV2dDphY3Rpb249InNhdmVkIiBzdEV2dDppbnN0YW5jZUlEPSJ4bXAuaWlkOjA3NWNiNmYzLWM0YjEtNGJmNy1hYzI5LTdjNTExZjkxYmNjNCIgc3RFdnQ6d2hlbj0iMjAxOS0xMi0zMFQwMTozODoyOCswMTowMCIgc3RFdnQ6c29mdHdhcmVBZ2VudD0iQWRvYmUgUGhvdG9zaG9wIENDIDIwMTggKE1hY2ludG9zaCkiIHN0RXZ0OmNoYW5nZWQ9Ii8iLz4gPC9yZGY6U2VxPiA8L3htcE1NOkhpc3Rvcnk+IDwvcmRmOkRlc2NyaXB0aW9uPiA8L3JkZjpSREY+IDwveDp4bXBtZXRhPiA8P3hwYWNrZXQgZW5kPSJyIj8+jHsR7AAAAUNJREFUOMvN1T9Lw0AYx/EviLVFxFH8M3USgyAFoUsQ0UV8F6Ui4qCTbuJg34HgptBdUATrUoxiqYMgiOBoIcW9BVED+jgkntGm9i6CmN+Sg/vAcc89dwBd5Clzj6uZGg7LJAC62UFipEgKcmroaeZj/gpcIAhl5rE1M0cJQbiCOsIrs5h8WZ4R6j72yBrhcRo+dhE8bCOcoYng/hFOMxAXb/DAHTNxcCGo7JE5LqhjsW2KP6nDcGecCv1vRdC2eJQDLllooach2hbvIghvLJJgM0QHdeq8F0x/5ETRM4b0DonF7be+Pf+y4A4bZnETok4E/XG3xxR3WhasUWeLCg2OGYnXGP1MkPwnLRmJf3UN+RfgtBGe5MnHVQShxBQZzdgcIgjXsKSu/KZmXgKxBkmKsZ6bffoAelilQs3goauyTi+8A8mhgeQlxdNWAAAAAElFTkSuQmCC',
         unchecked:
@@ -1036,7 +862,7 @@ export const PluginPDFSet = (
     }
 
     const content = async () => {
-      const gen = generate(options)
+      const gen = generate(options, assets)
 
       const data = await gen.content()
 
@@ -1102,11 +928,10 @@ export const PluginPDFSet = (
         }
       }
 
-      return { document, alignment, text }
+      return { alignment, text }
     }
 
     const header = () => {
-      stores.PDF.styles.base.header.content
       const text = (
         currentPage: number,
         pageCount: number,
@@ -1182,38 +1007,27 @@ export const PluginPDFSet = (
       ]
     }
 
-    // original page background (cover image / main image / theme color)
+    // page background (cover image / main image / theme color)
     const pageBackground = (currentPage: number): any[] | undefined => {
-      const defColor = utils().getColor(
-        stores.PDF.styles.base.background.color,
-        options.color,
-      )
+      const [width, height] = utils().getPageSize()
 
-      return currentPage >= 3 &&
-        stores.PDF.styles.base.background.main &&
-        stores.PDF.styles.switcher.main
-        ? [
-            {
-              image: stores.PDF.styles.base.background.main,
-              width: hooks.defines.pdf().base().pageSizeFixes()[
-                stores.PDF.styles.base.pageSize
-              ][0],
-              height: hooks.defines.pdf().base().pageSizeFixes()[
-                stores.PDF.styles.base.pageSize
-              ][1],
-            },
-          ]
-        : currentPage <= 1 &&
-            stores.PDF.styles.switcher.cover &&
-            stores.PDF.styles.base.background.data
-          ? undefined
-          : !isTheme.value && defColor === '#FFFFFF'
-            ? undefined
-            : [
-                {
-                  canvas: [generate(options).styles().background()],
-                },
-              ]
+      if (
+        currentPage === 1 &&
+        assets.cover &&
+        stores.PDF.styles.switcher.cover &&
+        hooks.project.isCreativeProject()
+      )
+        return [{ image: 'cover', width, height }]
+
+      if (currentPage >= 3 && assets.main && stores.PDF.styles.switcher.main)
+        return [{ image: 'main', width, height }]
+
+      const isWhite =
+        stores.PDF.styles.base.background.color.toUpperCase() === '#FFFFFF'
+
+      return !isTheme.value && isWhite
+        ? undefined
+        : [{ canvas: [generate(options, assets).styles().background()] }]
     }
 
     const addons = (mark: Watermark | null) => {
@@ -1249,9 +1063,7 @@ export const PluginPDFSet = (
                   text: footer().text(currentPage, pageCount, pageSize),
                   margin: [15, 0],
                   fontSize: stores.PDF.styles.base.footer.textSize,
-                  font: utils().correctFontInject(
-                    stores.PDF.styles.base.footer.fontFamily,
-                  ),
+                  font: fonts.resolve(stores.PDF.styles.base.footer.fontFamily),
                   alignment: footer().alignment(
                     currentPage,
                     pageCount,
@@ -1275,9 +1087,7 @@ export const PluginPDFSet = (
                 {
                   text: header().text(currentPage, pageCount, pageSize),
                   fontSize: stores.PDF.styles.base.header.textSize,
-                  font: utils().correctFontInject(
-                    stores.PDF.styles.base.header.fontFamily,
-                  ),
+                  font: fonts.resolve(stores.PDF.styles.base.header.fontFamily),
                   decoration: 'underline',
                   alignment: header().alignment(
                     currentPage,
@@ -1289,21 +1099,6 @@ export const PluginPDFSet = (
               ]
             }
           : undefined,
-        pageBreakBefore: function (currentNode: any) {
-          if (
-            currentNode.id === 'signature' &&
-            (currentNode.pageNumbers.length != 1 ||
-              currentNode.pageNumbers[0] != currentNode.pages)
-          ) {
-            return true
-          } else if (
-            currentNode.id === 'closingParagraph' &&
-            currentNode.pageNumbers.length != 1
-          ) {
-            return true
-          }
-          return false
-        },
       }
     }
 
@@ -1358,175 +1153,147 @@ export const PluginPDFSet = (
     }
   }
 
-  const setVfsFonts = () => {
-    const _fonts: Array<string> = []
-    const set: Record<string, any> = {}
+  const getUsedFonts = () => {
+    const { base, paragraph, headingOne, headingTwo, headingThree } =
+      stores.PDF.styles
 
-    _fonts.push(stores.PDF.styles.paragraph.font)
-    _fonts.push(stores.PDF.styles.headingOne.font)
-    _fonts.push(stores.PDF.styles.headingTwo.font)
-    _fonts.push(stores.PDF.styles.headingThree.font)
-    _fonts.push(stores.PDF.styles.base.header.fontFamily)
-    _fonts.push(stores.PDF.styles.base.footer.fontFamily)
-    _fonts.push(stores.PDF.styles.base.summary.fontFamily)
+    const used = new Set<string>([
+      paragraph.font,
+      headingOne.font,
+      headingTwo.font,
+      headingThree.font,
+      base.header.fontFamily,
+      base.footer.fontFamily,
+      base.summary.fontFamily,
+    ])
+
     stores.PROJECT.chapters.forEach((page: ContextState) => {
       page.entities.forEach((entity: Entity) => {
-        const generator = utils().getEntityGenerator(entity)
+        const font = utils().getCustomStyle(entity)?.font
 
-        if (generator?.font && entity.external?.paragraph?.active) {
-          _fonts.push(generator.font)
-        }
+        if (font) used.add(font)
       })
     })
 
-    const unique = _fonts.filter((v, i, a) => a.indexOf(v) === i)
+    return [...used]
+  }
 
-    if (!utils().isOnline()) {
-      // now online, reload google fonts
-      if (online.value && stores.PDF.normalize.length === 0) {
-        hooks.toast.info(hooks.i18n.t('editor.pdf.inserts.nowOnline'))
+  const getAssets = async (): Promise<PDFAssets> => {
+    const { base, lineBreak, switcher } = stores.PDF.styles
 
-        return
-      }
+    const [cover, main, line] = await Promise.all([
+      switcher.cover ? getPDFImage(base.background.data) : null,
+      switcher.main ? getPDFImage(base.background.main) : null,
+      lineBreak.image.active
+        ? getPDFImage(lineBreak.image.data, lineBreak.image)
+        : null,
+    ])
 
-      // roboto raw .ttf
-      pdfmake.addVirtualFileSystem(getStandardVFS().vfs)
-    } else {
-      unique.forEach((s: string) => {
-        set[s] = stores.PDF.normalize[s]
-      })
+    return { cover, main, lineBreak: line }
+  }
 
-      if (stores.PDF.normalize['Roboto'])
-        set['Roboto'] = stores.PDF.normalize['Roboto']
+  const build = async (options: PDFDocOptions): Promise<Blob> => {
+    const used = getUsedFonts()
+    const assets = await getAssets()
 
-      pdfmake.addFonts(set)
+    const render = async (): Promise<Blob> => {
+      brokenImages = 0
+
+      return pdfmake.createPdf(await doc(options, assets)).getBlob()
+    }
+
+    await fonts.register(used)
+
+    try {
+      return await render()
+    } catch (err) {
+      if (!fonts.isRemote(used)) throw err
+
+      // a font may have failed to download: the standard one is local
+      await fonts.register(used, false)
+
+      return render()
     }
   }
 
-  const create = async (options: PDFDocOptions) => {
-    setVfsFonts()
+  const run = async (
+    options: PDFDocOptions | undefined,
+    message: string,
+    output: (blob: Blob) => void,
+  ) => {
+    if (generating) return
 
-    const data = await doc(options)
+    let success = false
 
-    const pdf = pdfmake.createPdf(data)
+    if (!hooks.env.isEmptyProject(stores.PROJECT.name)) {
+      generating = true
 
-    await nextTick
+      hooks.toast.info(hooks.i18n.t('toast.generics.load'))
+      emitter.emit('plugin-progress-start')
+      stores.ABSOLUTE.load = true
 
-    pdf
-      .download(hooks.project.utils().exportFullName('pdf'))
-      .then(() => {
-        hooks.toast.success(hooks.i18n.t('toast.pdf.create'))
+      try {
+        await fonts.load()
+        await hooks.storage.normalize()
 
-        hooks.emitter.emit('pdf-preview-exists')
-      })
-      .catch(() => {
+        output(await build(options ?? ({} as PDFDocOptions)))
+
+        success = true
+
+        hooks.toast.success(hooks.i18n.t(message))
+
+        if (brokenImages)
+          hooks.toast.warning(hooks.i18n.t('toast.pdf.brokenImages'))
+      } catch (err) {
+        if (hooks.env.isDev()) console.error(err)
+
         hooks.toast.error(hooks.i18n.t('toast.pdf.error'))
-      })
-      .finally(() => {
+      } finally {
+        generating = false
         stores.ABSOLUTE.load = false
 
         emitter.emit('plugin-progress-end')
-      })
+      }
+    }
+
+    // the windows waiting for the document are released even on a failure
+    hooks.emitter.emit('pdf-preview-exists', success)
   }
 
-  const preview = async (input: HTMLElement, options: PDFDocOptions) => {
-    setVfsFonts()
+  let previewURL = ''
 
-    const data = await doc(options)
+  const preview = (blob: Blob) => {
+    const iframe = document.createElement('iframe')
 
-    pdfmake
-      .createPdf(data)
-      .getDataUrl()
-      .then(
-        async (data: any) => {
-          const iframe = document.createElement('iframe')
+    if (previewURL) URL.revokeObjectURL(previewURL)
 
-          hooks.emitter.emit('pdf-preview-exists')
+    // a blob has no size limit, unlike a data URL
+    previewURL = URL.createObjectURL(blob)
 
-          await nextTick
+    iframe.src = previewURL
+    iframe.style.width = '400px'
+    iframe.style.height = '500px'
+    iframe.style.overflow = 'hidden'
 
-          iframe.src = data
-          iframe.style.width = '400px'
-          iframe.style.height = '500px'
-          iframe.style.overflow = 'hidden'
-
-          let child = input?.lastElementChild
-          while (child) {
-            input?.removeChild(child)
-            child = input?.lastElementChild
-          }
-
-          input?.appendChild(iframe)
-
-          hooks.toast.success(hooks.i18n.t('toast.pdf.preview'))
-        },
-        (err: any) => {
-          if (hooks.env.isDev()) console.log(err)
-
-          hooks.toast.error(hooks.i18n.t('toast.pdf.error'))
-        },
-      )
-      .catch((err: any) => {
-        if (hooks.env.isDev()) console.log(err)
-
-        hooks.toast.error(hooks.i18n.t('toast.pdf.error'))
-      })
-      .finally(() => {
-        stores.ABSOLUTE.load = false
-
-        emitter.emit('plugin-progress-end')
-      })
+    document.querySelector('#pdf-preview-div')?.replaceChildren(iframe)
   }
 
   On.externals().PluginPDFGenerate(emitter, [
-    async (options: PDFDocOptions) => {
-      if (hooks.env.isEmptyProject(stores.PROJECT.name)) return
-
-      hooks.toast.info(hooks.i18n.t('toast.generics.load'))
-
-      emitter.emit('plugin-progress-start')
-
-      stores.ABSOLUTE.load = true
-
-      await initGoogleFonts()
-
-      await nextTick
-
-      hooks.storage.normalize().then(async () => {
-        await create(options)
-      })
-    },
+    (options: PDFDocOptions) =>
+      run(options, 'toast.pdf.create', (blob) =>
+        saveAs(blob, hooks.project.utils().exportFullName('pdf')),
+      ),
     () => {},
   ])
 
   On.externals().PluginPDFPreview(emitter, [
-    async (options: PDFDocOptions) => {
-      if (hooks.env.isEmptyProject(stores.PROJECT.name)) return
-
-      hooks.toast.info(hooks.i18n.t('toast.generics.load'))
-
-      emitter.emit('plugin-progress-start')
-
-      stores.ABSOLUTE.load = true
-
-      await initGoogleFonts()
-
-      await nextTick
-      await nextTick
-
-      hooks.storage.normalize().then(async () => {
-        await preview(
-          document.querySelector('#pdf-preview-div') as any,
-          options,
-        )
-      })
-    },
+    (options: PDFDocOptions) => run(options, 'toast.pdf.preview', preview),
     () => {},
   ])
 
   On.externals().PluginPDFInit(emitter, [
     async () => {
-      await initGoogleFonts()
+      await fonts.load()
     },
     () => {},
   ])

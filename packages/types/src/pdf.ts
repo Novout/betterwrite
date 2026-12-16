@@ -131,7 +131,8 @@ export interface PDFDocOptions {
     select: boolean
   }[]
   color: ColorSchema
-  bionicReading: boolean
+  /** defaults to the current state of the editor */
+  bionicReading?: boolean
 }
 
 export interface PDFState {

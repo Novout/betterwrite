@@ -335,7 +335,8 @@ export default {
           'Your projects are saved only in this browser (or in the cloud storage you connect). The terms explain how the service works and how we handle your data.',
         termsLink: 'Read the Terms of Use',
         privacyLink: 'Read the Privacy Policy',
-        accept: 'I have read and accept the Terms of Use and the Privacy Policy.',
+        accept:
+          'I have read and accept the Terms of Use and the Privacy Policy.',
       },
       ads: {
         title: 'Ads',
@@ -1184,6 +1185,8 @@ export default {
     },
     pdf: {
       error: 'Could not generate the pdf.',
+      brokenImages:
+        'Some images could not be read and were left out of the PDF.',
       configuration: {
         save: 'Configurações salvas com sucesso!',
       },

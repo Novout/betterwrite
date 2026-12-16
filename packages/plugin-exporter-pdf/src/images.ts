@@ -1,0 +1,59 @@
+/** longest side of the converted vectors, in pixels */
+const VECTOR_SIZE = 2000
+
+const isVector = (raw: string) =>
+  raw.startsWith('<svg') || raw.startsWith('data:image/svg')
+
+/** PNG and JPEG are the only formats of the PDF; checked by the file itself */
+const isSupported = (raw: string) =>
+  /^data:image\/(?:png|jpe?g);base64,(?:iVBOR|\/9j\/)/.test(raw)
+
+/**
+ * Image in a format accepted by the PDF (SVG, GIF, WebP... are converted to
+ * PNG), or `null` if it can't be read: one broken image must not lose the whole
+ * document. `size` is the box of a vector without its own proportions.
+ */
+export const getPDFImage = async (
+  raw: string | undefined,
+  size?: { width: number; height: number },
+): Promise<string | null> => {
+  if (!raw) return null
+  if (isSupported(raw)) return raw
+  if (!/^(?:<svg|data:image\/|blob:|https?:\/\/)/.test(raw)) return null
+
+  try {
+    const image = new Image()
+    image.crossOrigin = 'anonymous'
+
+    await new Promise((resolve, reject) => {
+      image.onload = resolve
+      image.onerror = reject
+      image.src = raw.startsWith('<svg')
+        ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(raw)}`
+        : raw
+    })
+
+    let width = image.naturalWidth
+    let height = image.naturalHeight
+
+    if (isVector(raw)) {
+      if (size?.width && size?.height) ({ width, height } = size)
+
+      const scale = VECTOR_SIZE / Math.max(width, height)
+
+      width = Math.round(width * scale)
+      height = Math.round(height * scale)
+    }
+
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    canvas.getContext('2d')!.drawImage(image, 0, 0, width, height)
+
+    const url = canvas.toDataURL('image/png')
+
+    return isSupported(url) ? url : null
+  } catch {
+    return null
+  }
+}

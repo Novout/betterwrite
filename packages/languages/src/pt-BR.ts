@@ -378,8 +378,7 @@ export default {
         replaceAllHint: 'Substitui em todos os capítulos (Ctrl+Enter)',
         undo: 'Desfazer',
         close: 'Fechar (Esc)',
-        replaced:
-          '{count} substituição(ões) em {chapters} capítulo(s)',
+        replaced: '{count} substituição(ões) em {chapters} capítulo(s)',
         undone: 'Substituição desfeita',
       },
       speechRecognition: {
@@ -809,7 +808,8 @@ export default {
       add: 'Salvar o capítulo atual como rascunho',
       empty: 'Nenhum rascunho deste capítulo ainda.',
       unchanged: 'O capítulo não mudou desde o último rascunho.',
-      confirmDelete: 'Excluir o rascunho "{name}"? Esta ação não pode ser desfeita.',
+      confirmDelete:
+        'Excluir o rascunho "{name}"? Esta ação não pode ser desfeita.',
       confirmReset:
         'Recomeçar o rascunho "{name}"? Todo o conteúdo dele será apagado, mantendo só o título.',
       preview: 'Pré-visualização do rascunho',
@@ -1196,6 +1196,8 @@ export default {
     },
     pdf: {
       error: 'Não foi possível gerar o pdf.',
+      brokenImages:
+        'Algumas imagens não puderam ser lidas e ficaram fora do PDF.',
       configuration: {
         save: 'Configurações salvas com sucesso!',
       },

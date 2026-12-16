@@ -55,6 +55,7 @@ export default ({ mode }: any) => {
         'docx',
         'file-saver',
         'mitt',
+        'pdfmake/build/vfs_fonts.js',
         'pinia',
         'vue',
         'vue-i18n',

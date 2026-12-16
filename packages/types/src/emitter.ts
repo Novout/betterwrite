@@ -29,7 +29,8 @@ export type Events = {
   'entity-text-force-save': void
   'project-creative-drafts-set-info': any
   'project-save': any
-  'pdf-preview-exists': any
+  /** the generation ended: `true` if the document was created */
+  'pdf-preview-exists': boolean
   'annotations-folder-graph-open': ProjectStateSchemaFolder
   'characters-handler': any
 }

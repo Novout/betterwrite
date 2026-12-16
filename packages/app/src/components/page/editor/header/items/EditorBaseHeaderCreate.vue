@@ -126,7 +126,6 @@
   import { useI18n } from 'vue-i18n'
   import { useToast } from 'vue-toastification'
   import { usePlugin } from 'better-write-plugin-core'
-  import { useStorage } from '@/use/storage/storage'
   import { useProject } from '@/use/project'
 
   const ABSOLUTE = useAbsoluteStore()
@@ -136,7 +135,6 @@
   const env = useEnv()
   const plugin = usePlugin()
   const { t } = useI18n()
-  const storage = useStorage()
   const project = useProject()
 
   const onEPUBGenerate = () => {
@@ -145,14 +143,12 @@
     })
   }
 
-  const onPDFGenerate = async () => {
+  const onPDFGenerate = () => {
     if (PROJECT.type === 'creative') {
       ABSOLUTE.pdf.generate = true
 
       return
     }
-
-    await storage.normalize()
 
     plugin.emit('plugin-pdf-generate', {
       chapters: project.utils().getChaptersSelection(),

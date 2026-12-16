@@ -63,8 +63,8 @@
     }, 100)
   }
 
-  emitter.on('pdf-preview-exists', () => {
-    exists.value = true
+  emitter.on('pdf-preview-exists', (success: boolean) => {
+    exists.value = success
     inPreview.value = false
   })
 
