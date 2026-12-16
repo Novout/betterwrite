@@ -429,31 +429,30 @@ export const PluginDocxSet = (
     })
   }
 
-  const download = (doc: docx.File) => {
+  const download = async (options: DOCXDocOptions) => {
     isLoading.value = true
 
     hooks.toast.info(hooks.i18n.t('toast.generics.load'))
 
-    hooks.storage.normalize().then(() => {
-      docx.Packer.toBlob(doc)
-        .then((blob) => {
-          saveAs(blob, hooks.project.utils().exportFullName('docx'))
+    try {
+      // the text being typed is only in the editor until now: it has to be in
+      // the project before the document is built
+      await hooks.storage.normalize()
 
-          hooks.toast.success(hooks.i18n.t('toast.project.docx.generate'))
-        })
-        .finally(() => {
-          isLoading.value = false
-        })
-        .catch(() => {
-          hooks.toast.error(hooks.i18n.t('toast.generics.error'))
-        })
-    })
+      const blob = await docx.Packer.toBlob(await doc(options))
+
+      saveAs(blob, hooks.project.utils().exportFullName('docx'))
+
+      hooks.toast.success(hooks.i18n.t('toast.project.docx.generate'))
+    } catch {
+      hooks.toast.error(hooks.i18n.t('toast.generics.error'))
+    } finally {
+      isLoading.value = false
+    }
   }
 
   On.externals().PluginDocxGenerate(emitter, [
-    async (options: DOCXDocOptions) => {
-      download(await doc(options ?? { bionicReading: false }))
-    },
+    (options: DOCXDocOptions) => download(options ?? { bionicReading: false }),
     () => {},
   ])
 }

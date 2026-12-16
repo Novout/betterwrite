@@ -139,9 +139,7 @@
   const storage = useStorage()
   const project = useProject()
 
-  const onEPUBGenerate = async () => {
-    await storage.normalize()
-
+  const onEPUBGenerate = () => {
     plugin.emit('plugin-epub-generate', {
       bionicReading: ABSOLUTE.bionicReading,
     })

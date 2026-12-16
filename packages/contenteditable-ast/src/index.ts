@@ -1,11 +1,6 @@
 import { fromHtml } from 'hast-util-from-html'
-import type { RootContent } from 'hast'
-import {
-  TextAST,
-  TextASTElement,
-  TextASTTag,
-  TextASTTagArgument,
-} from 'better-write-types'
+import type { Element, RootContent } from 'hast'
+import { TextAST, TextASTTag } from 'better-write-types'
 
 export const getRows = (text: string): string[] => {
   return text
@@ -39,65 +34,48 @@ export const mapText = (raw: string, fn: (text: string) => string): string =>
     .map((part, index) => (index % 2 || !part ? part : fn(part)))
     .join('')
 
+/** formatting added by a tag, on top of the one it is inside of */
+const formatting = (element: Element): Partial<TextASTTag> => {
+  switch (element.tagName) {
+    case 'b':
+    case 'strong':
+      return { bold: true }
+    case 'i':
+    case 'em': {
+      const { className } = element.properties
+
+      // the bold of the app (e.g. substitutions) is an <i class="font-bold">
+      return Array.isArray(className) && className.includes('font-bold')
+        ? { bold: true }
+        : { italic: true }
+    }
+    case 'u':
+      return { underline: true }
+    case 'a':
+      return { link: true }
+  }
+
+  return {}
+}
+
 export const parse = (row: string) => {
   const nodes: TextAST[] = []
 
-  const _TAG_NAMES_: TextASTTag = {
+  const walk = (children: RootContent[], tags: TextASTTag) => {
+    children.forEach((node) => {
+      if (node.type === 'element')
+        walk(node.children, { ...tags, ...formatting(node) })
+
+      if (node.type === 'text') nodes.push({ text: node.value, ...tags })
+    })
+  }
+
+  walk(fromHtml(row, { fragment: true }).children, {
     bold: false,
     italic: false,
     underline: false,
     link: false,
-  }
-
-  const htmlNodes = fromHtml(row, { fragment: true }).children
-
-  const elementText = (element: TextASTElement) => {
-    nodes.push({
-      text: element.text,
-      bold: _TAG_NAMES_.bold || false,
-      italic: _TAG_NAMES_.italic || false,
-      underline: _TAG_NAMES_.underline || false,
-      link: _TAG_NAMES_.link || false,
-    })
-  }
-
-  const wrapTag = (tag: TextASTTagArgument, value: boolean) => {
-    switch (tag) {
-      case 'b':
-        _TAG_NAMES_.bold = value
-        break
-      case 'i':
-        _TAG_NAMES_.italic = value
-        break
-      case 'u':
-        _TAG_NAMES_.underline = value
-        break
-      case 'a':
-        _TAG_NAMES_.link = value
-        break
-    }
-  }
-
-  const textAST = (children: RootContent[], prevTag: TextASTTagArgument) => {
-    children.forEach((node: RootContent) => {
-      if (node.type === 'element') {
-        wrapTag(node.tagName as TextASTTagArgument, true)
-
-        if (node.children)
-          textAST(node.children, node.tagName as TextASTTagArgument)
-      }
-
-      if (node.type === 'text') {
-        elementText({
-          text: node.value,
-        })
-      }
-    })
-
-    wrapTag(prevTag, false)
-  }
-
-  textAST(htmlNodes, 'root')
+  })
 
   return nodes
 }

@@ -5,6 +5,7 @@ import {
   PluginTypes,
 } from 'better-write-types'
 import { On } from 'better-write-plugin-core'
+import { mapText } from 'better-write-contenteditable-ast'
 // @ts-ignore
 import { Epub, ready } from 'epub-gen3/browser'
 
@@ -14,12 +15,14 @@ const bionicWord = (word: string): string => {
 }
 
 const bionicHtml = (text: string): string => {
-  return text.replace(/(\S+)/g, (word) => {
-    // skip html tags
-    if (word.startsWith('<')) return word
-    return bionicWord(word)
-  })
+  // only the text: tags and their attributes stay as they are
+  return mapText(text, (part) => part.replace(/\S+/g, bionicWord))
 }
+
+// the bold of the app (substitutions) is an <i> with a class, which would be
+// shown as italic in the book
+const fixBold = (text: string): string =>
+  text.replace(/<i class="font-bold[^"]*">(.*?)<\/i>/g, '<b>$1</b>')
 
 export const PluginEpubSet = (
   emitter: PluginTypes.PluginEmitter,
@@ -42,7 +45,7 @@ export const PluginEpubSet = (
 
       for (const entity of list) {
         if (isValidType(entity)) {
-          const purged = hooks.substitution.purge(entity.raw)
+          const purged = fixBold(hooks.substitution.purge(entity.raw))
           data.push(options.bionicReading ? bionicHtml(purged) : purged)
         }
       }
@@ -87,8 +90,15 @@ export const PluginEpubSet = (
   }
 
   On.externals().PluginEpubGenerate(emitter, [
-    (options: EPUBDocOptions) => {
-      generate(options ?? { bionicReading: false })
+    async (options: EPUBDocOptions) => {
+      try {
+        // the text being typed is only in the editor until now
+        await hooks.storage.normalize()
+
+        await generate(options ?? { bionicReading: false })
+      } catch {
+        hooks.toast.error(hooks.i18n.t('toast.generics.error'))
+      }
     },
     () => {},
   ])

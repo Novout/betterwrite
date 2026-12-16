@@ -30,7 +30,10 @@ const text = (size: number, extra = {}) => ({
   ...extra,
 })
 
-const generate = async (options = { bionicReading: false }) => {
+const generate = async (
+  options = { bionicReading: false },
+  normalize: (stores: any) => void = () => {},
+) => {
   const toBlob = vi
     .spyOn(docx.Packer, 'toBlob')
     .mockImplementation(async (doc: any) => {
@@ -103,7 +106,7 @@ const generate = async (options = { bionicReading: false }) => {
     env: { emptyLine: () => '&nbsp;' },
     toast: { info() {}, success() {}, error() {} },
     i18n: { t: (k: string) => k },
-    storage: { normalize: async () => {} },
+    storage: { normalize: async () => normalize(stores) },
     project: { utils: () => ({ exportFullName: () => 'x.docx' }) },
   }
 
@@ -150,6 +153,19 @@ describe('docx exporter', () => {
 
     expect(files.some((name) => /^word\/media\/.+\.png$/.test(name))).toBe(true)
     expect(xml).toContain('behindDoc="1"')
+  })
+
+  it('includes the text saved right before generating', async () => {
+    const { xml } = await generate(undefined, ({ PROJECT }) => {
+      PROJECT.chapters[0].entities[3].raw =
+        'last <i class="font-bold text-sm">typed</i>'
+    })
+
+    expect(xml).toContain('>last ')
+    // the bold of the substitutions is bold, not italic
+    const run = xml.split('<w:r>').find((r) => r.includes('>typed<'))
+    expect(run).toContain('<w:b/>')
+    expect(run).not.toContain('<w:i/>')
   })
 
   it('bolds the start of each word in bionic reading', async () => {

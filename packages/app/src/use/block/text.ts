@@ -182,11 +182,23 @@ export const useBlockText = ({
       input.value.appendChild(em)
     })
 
-    emitter.on('entity-text-force-save', () => {
+    emitter.on('entity-text-force-save', async () => {
       if (isSalvageable.value && input.value && input.value.innerHTML) {
+        const typing = document.activeElement === input.value
+
+        if (typing) lastCaretOffset = raw.v2().caret().index(input.value)
+
+        // must stay synchronous (the page may be closing)
         save(index.value, input.value.innerHTML)
 
         isSalvageable.value = false
+
+        // the v-html re-render sends the caret to the start of the block
+        if (typing) {
+          await nextTick()
+          restoreCaret()
+          lastCaretOffset = null
+        }
       }
     })
   }
