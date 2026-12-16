@@ -11,6 +11,7 @@
     <EditorEntityDefaultCustomize v-else-if="ABSOLUTE.entity.customize" />
     <EditorPagesDrafts v-else-if="ABSOLUTE.pages.drafts" />
     <EditorProjectStatistics v-else-if="ABSOLUTE.project.statistics" />
+    <EditorProjectAchievements v-else-if="ABSOLUTE.project.achievements" />
     <EditorProjectInsertions v-else-if="ABSOLUTE.project.insertions" />
     <EditorProjectCorrector v-else-if="ABSOLUTE.project.corrector" />
     <EditorProjectPreferences v-else-if="ABSOLUTE.project.preferences" />

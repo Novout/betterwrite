@@ -319,6 +319,51 @@ export default {
         chapter: 'Criar um capítulo',
       },
     },
+    achievements: {
+      title: 'Conquistas',
+      all: 'Ver todas',
+      summary: '{current} / {total}',
+      unlocked: 'Conquista desbloqueada: {name}!',
+      unlockedMany: '{amount} conquistas desbloqueadas!',
+      completed: 'Completa',
+      locked: 'Bloqueada',
+      progress: '{current} / {goal}',
+      reward: '+{xp} XP',
+      items: {
+        projects: {
+          name: 'Colecionador',
+          description: 'Tenha {goal} projetos salvos',
+        },
+        words: {
+          name: 'Pena Incansável',
+          description: 'Escreva {goal} palavras',
+        },
+        paragraphs: {
+          name: 'Tecelão de Parágrafos',
+          description: 'Crie {goal} parágrafos',
+        },
+        chapters: {
+          name: 'Contador de Histórias',
+          description: 'Crie {goal} capítulos',
+        },
+        images: {
+          name: 'Ilustrador',
+          description: 'Insira {goal} imagens ou desenhos',
+        },
+        annotations: {
+          name: 'Cabeça Cheia',
+          description: 'Crie {goal} anotações',
+        },
+        days: {
+          name: 'Hábito de Escrita',
+          description: 'Escreva em {goal} dias diferentes',
+        },
+        exports: {
+          name: 'Pronto para o Mundo',
+          description: 'Gere {goal} documento | Gere {goal} documentos',
+        },
+      },
+    },
     consent: {
       title: 'Termos de uso e anúncios',
       intro:

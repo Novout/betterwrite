@@ -12,6 +12,7 @@ export const useAbsoluteStore = defineStore('absolute', {
         characters: false,
         preferences: false,
         statistics: false,
+        achievements: false,
         corrector: false,
         tutorial: false,
       },

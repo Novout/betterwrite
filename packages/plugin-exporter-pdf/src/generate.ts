@@ -1280,9 +1280,10 @@ export const PluginPDFSet = (
 
   On.externals().PluginPDFGenerate(emitter, [
     (options: PDFDocOptions) =>
-      run(options, 'toast.pdf.create', (blob) =>
-        saveAs(blob, hooks.project.utils().exportFullName('pdf')),
-      ),
+      run(options, 'toast.pdf.create', (blob) => {
+        saveAs(blob, hooks.project.utils().exportFullName('pdf'))
+        emitter.emit('plugin-document-exported')
+      }),
     () => {},
   ])
 

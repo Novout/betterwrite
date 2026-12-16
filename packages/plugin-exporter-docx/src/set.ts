@@ -521,6 +521,7 @@ export const PluginDocxSet = (
       )
 
       hooks.toast.success(hooks.i18n.t('toast.project.docx.generate'))
+      emitter.emit('plugin-document-exported')
 
       if (brokenImages)
         hooks.toast.warning(hooks.i18n.t('toast.generics.brokenImages'))

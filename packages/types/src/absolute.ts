@@ -1,6 +1,7 @@
 export interface AbsoluteStateProject {
   new: boolean
   statistics: boolean
+  achievements: boolean
   configuration: boolean
   insertions: boolean
   characters: boolean

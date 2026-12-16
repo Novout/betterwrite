@@ -30,6 +30,7 @@ export const PluginHtmlSet = (
         )
 
         hooks.toast.success(hooks.i18n.t('toast.project.html.generate'))
+        emitter.emit('plugin-document-exported')
       } catch {
         hooks.toast.error(hooks.i18n.t('toast.generics.error'))
       } finally {

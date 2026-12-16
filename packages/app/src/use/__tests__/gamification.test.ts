@@ -14,10 +14,18 @@ import {
 } from '../gamification'
 
 const KEY = '__BW_LOCAL__:gamification' // VITE_LOCAL_STORAGE stubbed in setup.ts
-const amount = (words = 0, chapters = 1, annotations = 0) => ({
+const amount = (
+  words = 0,
+  chapters = 1,
+  annotations = 0,
+  paragraphs = 0,
+  images = 0,
+) => ({
   words,
   chapters,
   annotations,
+  paragraphs,
+  images,
 })
 
 beforeEach(() => {
@@ -61,6 +69,16 @@ describe('growth', () => {
     expect(growth(deleted.peak, amount(101, 2)).xp).toBe(1)
   })
 
+  it('tells what was created, for the achievements', () => {
+    const { gained, peak } = growth(
+      amount(5, 1, 0, 3, 1),
+      amount(9, 1, 0, 2, 3),
+    )
+
+    expect(gained).toEqual(amount(4, 0, 0, 0, 2))
+    expect(peak).toEqual(amount(9, 1, 0, 3, 3))
+  })
+
   it('limits pasted text', () => {
     expect(growth(amount(), amount(90000)).xp).toBe(MAX_WORDS_PER_GAIN)
   })
@@ -83,14 +101,23 @@ describe('projectAmount', () => {
     }
     const entity = { type: 'paragraph', raw: 'um <b>dois</b>' }
     const project = {
-      chapters: [{ entities: [entity] }],
+      chapters: [
+        {
+          entities: [
+            entity,
+            { type: 'paragraph', raw: '&nbsp;' },
+            { type: 'image', raw: 'data:image/png;base64,AA' },
+            { type: 'drau', raw: '__EMPTY_LINE__' },
+          ],
+        },
+      ],
       schemas: [
         { folders: [{ files: [{ milkdownData: doc }, { milkdownData: {} }] }] },
       ],
     } as any
 
     expect(milkdownText(doc)).toBe('Título\npalavra nova\n\n')
-    expect(projectAmount(project)).toEqual(amount(5, 1, 2))
+    expect(projectAmount(project)).toEqual(amount(5, 1, 2, 1, 1))
 
     // cached per entity, but never stale
     entity.raw = 'um dois três'

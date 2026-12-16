@@ -41,7 +41,7 @@ const generate = async (
       return new Blob([])
     })
   let run: any
-  const emitter = { on: (_: string, cb: any) => (run = cb) }
+  const emitter = { on: (_: string, cb: any) => (run = cb), emit: vi.fn() }
   const stores = {
     EDITOR: { configuration: { watermark: true } },
     ABSOLUTE: { bionicReading: false },

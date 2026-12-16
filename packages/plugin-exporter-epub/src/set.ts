@@ -94,6 +94,7 @@ export const PluginEpubSet = (
     a.click()
 
     hooks.toast.success(hooks.i18n.t('toast.project.epub.generate'))
+    emitter.emit('plugin-document-exported')
   }
 
   On.externals().PluginEpubGenerate(emitter, [

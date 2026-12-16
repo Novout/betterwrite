@@ -34,6 +34,7 @@ export type PluginEmitterName =
   | 'plugin-epub-generate'
   | 'plugin-txt-generate'
   | 'plugin-html-generate'
+  | 'plugin-document-exported'
   | 'plugin-importer-docx'
   | 'plugin-importer-txt'
   | 'plugin-importer-bw'
@@ -94,6 +95,7 @@ export type PluginEmitterName =
 
 export interface PluginEmitter {
   on: (name: PluginEmitterName, callback: (...c: any) => any) => void
+  off: (name: PluginEmitterName, callback?: (...c: any) => any) => void
   emit: (name: PluginEmitterName, ...c: any) => void
 }
 

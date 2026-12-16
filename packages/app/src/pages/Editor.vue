@@ -37,7 +37,7 @@
   import { useEditor } from '@/use/editor'
   import { usePresence } from '@/use/presence'
   import { useConsent } from '@/use/consent'
-  import { useGamificationTracker } from '@/use/gamification'
+  import { useGamificationTracker } from '@/use/gamification-tracker'
 
   const editor = useEditor()
   const presence = usePresence()

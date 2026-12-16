@@ -321,6 +321,51 @@ export default {
         chapter: 'Create a chapter',
       },
     },
+    achievements: {
+      title: 'Achievements',
+      all: 'See all',
+      summary: '{current} / {total}',
+      unlocked: 'Achievement unlocked: {name}!',
+      unlockedMany: '{amount} achievements unlocked!',
+      completed: 'Completed',
+      locked: 'Locked',
+      progress: '{current} / {goal}',
+      reward: '+{xp} XP',
+      items: {
+        projects: {
+          name: 'Collector',
+          description: 'Have {goal} saved projects',
+        },
+        words: {
+          name: 'Tireless Quill',
+          description: 'Write {goal} words',
+        },
+        paragraphs: {
+          name: 'Paragraph Weaver',
+          description: 'Create {goal} paragraphs',
+        },
+        chapters: {
+          name: 'Storyteller',
+          description: 'Create {goal} chapters',
+        },
+        images: {
+          name: 'Illustrator',
+          description: 'Insert {goal} images or drawings',
+        },
+        annotations: {
+          name: 'Full of Ideas',
+          description: 'Create {goal} annotations',
+        },
+        days: {
+          name: 'Writing Habit',
+          description: 'Write on {goal} different days',
+        },
+        exports: {
+          name: 'Ready for the World',
+          description: 'Generate {goal} document | Generate {goal} documents',
+        },
+      },
+    },
     consent: {
       title: 'Terms of use and ads',
       intro:

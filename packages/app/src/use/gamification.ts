@@ -8,16 +8,14 @@
  * beyond the highest amount seen since it was opened. Loading a project gives
  * nothing, and neither does deleting something and creating it again.
  */
-import { computed, onScopeDispose, reactive, toRaw, watch } from 'vue'
-import { useToast } from 'vue-toastification'
-import { useI18n } from 'vue-i18n'
+import { computed, reactive, toRaw } from 'vue'
 import { get, set } from 'better-write-client-storage'
 import type {
   ClientStorageOptions,
   Entity,
   ProjectState,
 } from 'better-write-types'
-import { useProjectStore } from '@/store/project'
+import { useEnv } from './env'
 import { countWords, countWordsInText } from './statistics'
 
 export const XP = {
@@ -61,6 +59,10 @@ export interface ProjectAmount {
   words: number
   chapters: number
   annotations: number
+  /** with some text */
+  paragraphs: number
+  /** images and drawings */
+  images: number
 }
 
 interface MilkdownNode {
@@ -116,27 +118,38 @@ export const projectAmount = (
     schema.folders.flatMap((folder) => folder.files),
   )
 
+  const entities = project.chapters.flatMap((chapter) => chapter.entities)
+
   return {
     words:
-      project.chapters.reduce(
-        (sum, { entities }) =>
-          entities.reduce(
-            (total, entity) => total + wordsOfEntity(entity),
-            sum,
-          ),
-        0,
-      ) +
+      entities.reduce((sum, entity) => sum + wordsOfEntity(entity), 0) +
       files.reduce((sum, file) => sum + wordsOfDocument(file.milkdownData), 0),
     chapters: project.chapters.length,
     annotations: files.length,
+    paragraphs: entities.filter(
+      (entity) => entity.type === 'paragraph' && wordsOfEntity(entity),
+    ).length,
+    images: entities.filter(
+      ({ type, raw }) =>
+        (type === 'image' || type === 'drau') &&
+        raw &&
+        raw !== useEnv().emptyLine(),
+    ).length,
   }
 }
 
-/** XP for what `now` has beyond `peak`, and the new peak */
+/** XP and amounts for what `now` has beyond `peak`, and the new peak */
 export const growth = (peak: ProjectAmount, now: ProjectAmount) => {
   const over = (key: keyof ProjectAmount) => Math.max(0, now[key] - peak[key])
 
   return {
+    gained: {
+      words: over('words'),
+      chapters: over('chapters'),
+      annotations: over('annotations'),
+      paragraphs: over('paragraphs'),
+      images: over('images'),
+    },
     xp:
       Math.min(over('words'), MAX_WORDS_PER_GAIN) * XP.word +
       // created one by one by the user; more at once is an import/template
@@ -146,6 +159,8 @@ export const growth = (peak: ProjectAmount, now: ProjectAmount) => {
       words: Math.max(peak.words, now.words),
       chapters: Math.max(peak.chapters, now.chapters),
       annotations: Math.max(peak.annotations, now.annotations),
+      paragraphs: Math.max(peak.paragraphs, now.paragraphs),
+      images: Math.max(peak.images, now.images),
     },
   }
 }
@@ -159,7 +174,7 @@ interface GamificationRecord {
 
 const options: ClientStorageOptions = { schema: 'local-storage' }
 
-const key = () =>
+export const gamificationKey = () =>
   `${import.meta.env.VITE_LOCAL_STORAGE || '__BETTER_WRITE__'}:gamification`
 
 // shared by the whole app
@@ -178,7 +193,7 @@ const positive = (value: unknown) =>
 /** progress only grows, so the highest value wins (e.g. another open tab) */
 const read = async () => {
   try {
-    const record = await get<GamificationRecord>(key(), options)
+    const record = await get<GamificationRecord>(gamificationKey(), options)
 
     state.xp = Math.max(state.xp, positive(record?.xp))
     state.savedAt = Math.max(state.savedAt, positive(record?.savedAt))
@@ -201,7 +216,11 @@ export const useGamification = () => {
     state.xp += xp
     if (progress.value.level > before) state.levelUp = progress.value.level
 
-    await set(key(), { xp: state.xp, savedAt: state.savedAt }, options)
+    await set(
+      gamificationKey(),
+      { xp: state.xp, savedAt: state.savedAt },
+      options,
+    )
   }
 
   /** the user saved the project (autosave gives nothing) */
@@ -214,58 +233,7 @@ export const useGamification = () => {
     await add(XP.save)
   }
 
-  return { state, progress, load, add, onSave }
-}
-
-/** rewards what is written while the editor is open */
-export const useGamificationTracker = () => {
-  const PROJECT = useProjectStore()
-
-  const { state, load, add } = useGamification()
-  const toast = useToast()
-  const { t } = useI18n()
-
-  const init = () => {
-    void load()
-
-    let peak: ProjectAmount | undefined
-
-    watch(
-      () => ({
-        // projects saved by old versions only get an id on the first save
-        id: PROJECT.localId ?? PROJECT.nameRaw,
-        amount: projectAmount(PROJECT),
-      }),
-      ({ id, amount }, previous) => {
-        // another project was opened: its content was already there
-        if (!peak || id !== previous?.id) {
-          peak = amount
-          return
-        }
-
-        const result = growth(peak, amount)
-        peak = result.peak
-        void add(result.xp)
-      },
-      { immediate: true },
-    )
-
-    watch(
-      () => state.levelUp,
-      (level) => {
-        if (level) toast.success(t('editor.gamification.levelUp', { level }))
-      },
-    )
-
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === key()) void read()
-    }
-
-    window.addEventListener('storage', onStorage)
-    onScopeDispose(() => window.removeEventListener('storage', onStorage))
-  }
-
-  return { init }
+  return { state, progress, load, reload: read, add, onSave }
 }
 
 /** tests only */
