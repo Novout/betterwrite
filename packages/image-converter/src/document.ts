@@ -4,16 +4,32 @@ const VECTOR_SIZE = 2000
 const isVector = (raw: string) =>
   raw.startsWith('<svg') || raw.startsWith('data:image/svg')
 
-/** PNG and JPEG are the only formats of the PDF; checked by the file itself */
+/** formats accepted by every document; checked by the file itself */
 const isSupported = (raw: string) =>
   /^data:image\/(?:png|jpe?g);base64,(?:iVBOR|\/9j\/)/.test(raw)
 
+const loadImage = (src: string) =>
+  new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = new Image()
+    image.crossOrigin = 'anonymous'
+    image.onload = () => resolve(image)
+    image.onerror = reject
+    image.src = src
+  })
+
+/** original size of the image, in pixels */
+export const getImageSize = async (src: string) => {
+  const { naturalWidth, naturalHeight } = await loadImage(src)
+
+  return { width: naturalWidth, height: naturalHeight }
+}
+
 /**
- * Image in a format accepted by the PDF (SVG, GIF, WebP... are converted to
+ * Image in a format accepted by PDF and DOCX (SVG, GIF, WebP... are converted to
  * PNG), or `null` if it can't be read: one broken image must not lose the whole
  * document. `size` is the box of a vector without its own proportions.
  */
-export const getPDFImage = async (
+export const getDocumentImage = async (
   raw: string | undefined,
   size?: { width: number; height: number },
 ): Promise<string | null> => {
@@ -22,16 +38,11 @@ export const getPDFImage = async (
   if (!/^(?:<svg|data:image\/|blob:|https?:\/\/)/.test(raw)) return null
 
   try {
-    const image = new Image()
-    image.crossOrigin = 'anonymous'
-
-    await new Promise((resolve, reject) => {
-      image.onload = resolve
-      image.onerror = reject
-      image.src = raw.startsWith('<svg')
+    const image = await loadImage(
+      raw.startsWith('<svg')
         ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(raw)}`
-        : raw
-    })
+        : raw,
+    )
 
     let width = image.naturalWidth
     let height = image.naturalHeight

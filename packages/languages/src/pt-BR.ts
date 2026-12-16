@@ -1168,6 +1168,8 @@ export default {
     generics: {
       load: 'Aguarde um momento...',
       error: 'Um erro inesperado ocorreu :(',
+      brokenImages:
+        'Algumas imagens não puderam ser lidas e ficaram fora do documento.',
       supported: 'O seu navegador não suporta este recurso :(',
       cancel: 'A ação foi cancelada!',
       copy: 'Copiado com sucesso!',
@@ -1196,8 +1198,6 @@ export default {
     },
     pdf: {
       error: 'Não foi possível gerar o pdf.',
-      brokenImages:
-        'Algumas imagens não puderam ser lidas e ficaram fora do PDF.',
       configuration: {
         save: 'Configurações salvas com sucesso!',
       },

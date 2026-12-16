@@ -61,5 +61,6 @@ export interface DOCXState {
 }
 
 export interface DOCXDocOptions {
-  bionicReading: boolean
+  /** defaults to the current state of the editor */
+  bionicReading?: boolean
 }

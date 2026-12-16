@@ -22,7 +22,7 @@
         },
       })
       .then((data: any) => {
-        if (data.base) DOCX.$state = data
+        if (data?.styles?.paragraph && Array.isArray(data.flow)) DOCX.load(data)
         else toast.error(t('toast.generics.configurationFail'))
       })
       .catch(() => {})

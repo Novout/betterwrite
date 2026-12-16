@@ -650,6 +650,9 @@ importers:
       better-write-contenteditable-ast:
         specifier: ^1.4.2
         version: link:../contenteditable-ast
+      better-write-image-converter:
+        specifier: ^1.4.2
+        version: link:../image-converter
       better-write-plugin-core:
         specifier: ^1.4.2
         version: link:../plugin-core
@@ -713,6 +716,9 @@ importers:
       better-write-google-fonts-api:
         specifier: ^1.4.2
         version: link:../google-fonts-api
+      better-write-image-converter:
+        specifier: ^1.4.2
+        version: link:../image-converter
       better-write-plugin-core:
         specifier: ^1.4.2
         version: link:../plugin-core

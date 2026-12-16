@@ -31,7 +31,7 @@ const text = (size: number, extra = {}) => ({
 })
 
 const generate = async (
-  options = { bionicReading: false },
+  options: any = { bionicReading: false },
   normalize: (stores: any) => void = () => {},
 ) => {
   const toBlob = vi
@@ -44,6 +44,7 @@ const generate = async (
   const emitter = { on: (_: string, cb: any) => (run = cb) }
   const stores = {
     EDITOR: { configuration: { watermark: true } },
+    ABSOLUTE: { bionicReading: false },
     DOCX: {
       flow: [{ type: 'content' }, { type: 'break-page' }, { type: 'bw' }],
       styles: {
@@ -62,8 +63,12 @@ const generate = async (
         generators: [
           {
             className: 'quote',
+            font: 'Georgia',
             fontSize: 13,
+            bold: true,
+            lineHeight: 2,
             color: '#445566',
+            background: '#ffffff',
             margin: { top: 1, bottom: 2 },
             alignment: 'Right',
             indent: 1,
@@ -95,6 +100,12 @@ const generate = async (
       ],
     },
   }
+  const toast = {
+    info: vi.fn(),
+    success: vi.fn(),
+    warning: vi.fn(),
+    error: vi.fn(),
+  }
   const hooks = {
     vueuse: { integration: { progress: { isLoading: { value: false } } } },
     substitution: { purge: (raw: string) => raw },
@@ -103,11 +114,14 @@ const generate = async (
         entityAlignment: (v: string) => (v === 'Right' ? 'right' : 'both'),
       }),
     },
-    env: { emptyLine: () => '&nbsp;' },
-    toast: { info() {}, success() {}, error() {} },
+    env: { emptyLine: () => '&nbsp;', isDev: () => false },
+    toast,
     i18n: { t: (k: string) => k },
     storage: { normalize: async () => normalize(stores) },
-    project: { utils: () => ({ exportFullName: () => 'x.docx' }) },
+    project: {
+      isBlankProject: () => false,
+      utils: () => ({ exportFullName: () => 'x.docx' }),
+    },
   }
 
   PluginDocxSet(emitter as any, stores as any, hooks as any)
@@ -124,7 +138,11 @@ const generate = async (
     useWebWorkers: false,
   })
 
-  return { files: entries.map((e) => e.filename), xml }
+  /** paragraph that has the text */
+  const find = (value: string) =>
+    xml.split('<w:p>').find((p) => p.includes(value)) ?? ''
+
+  return { files: entries.map((e) => e.filename), xml, find, toast }
 }
 
 describe('docx exporter', () => {
@@ -136,7 +154,7 @@ describe('docx exporter', () => {
     })
     expect(xml).toMatch(/<w:b\/>(?:(?!<\/w:r>).)*>bold</)
     expect(xml).toMatch(/<w:i\/>(?:(?!<\/w:r>).)*>italic</)
-    expect(xml).toMatch(/<w:u [^>]*w:val="double"(?:(?!<\/w:r>).)*>under</)
+    expect(xml).toMatch(/<w:u [^>]*w:val="single"(?:(?!<\/w:r>).)*>under</)
     expect(xml).toContain('<w:numPr>')
   })
 
@@ -146,6 +164,90 @@ describe('docx exporter', () => {
 
     expect(quoted).toContain('<w:jc w:val="right"/>')
     expect(quoted).toContain('<w:color w:val="445566"/>')
+  })
+
+  it('uses every option of the custom style, in whole numbers', async () => {
+    const { xml, find } = await generate()
+    const quoted = find('>quoted<')
+
+    expect(quoted).toContain('w:ascii="Georgia"')
+    expect(quoted).toContain('<w:b/>')
+    expect(quoted).toContain('w:before="15"')
+    expect(quoted).toContain('w:after="30"')
+    expect(quoted).toContain('w:line="480"')
+    expect(quoted).not.toContain('<w:shd')
+    expect(quoted).toContain('<w:sz w:val="20"/>')
+    expect(xml).not.toMatch(/w:val="\d+\.\d+"/)
+  })
+
+  it('writes the titles as plain text, with their alignment', async () => {
+    const { xml, find } = await generate(undefined, ({ PROJECT, DOCX }) => {
+      DOCX.flow = [{ type: 'content' }]
+      PROJECT.chapters[0].entities = [
+        { type: 'heading-one', raw: 'Tom &amp; <b>Jerry</b>' },
+        { type: 'page-break', raw: '' },
+        { type: 'heading-one', raw: 'Next' },
+      ]
+    })
+
+    expect(xml).toContain('>Tom &amp; Jerry<')
+    // the alignment comes from the style, not from the paragraph
+    expect(find('Tom &amp; Jerry')).not.toContain('<w:jc')
+    expect(find('Tom &amp; Jerry')).not.toContain('<w:pageBreakBefore/>')
+    // a single break, without an empty page between the titles
+    expect(find('>Next<')).toContain('<w:pageBreakBefore/>')
+    expect(xml.split('<w:pageBreakBefore/>')).toHaveLength(2)
+  })
+
+  it('writes the annotations, the lines and the checkbox', async () => {
+    const { find } = await generate(undefined, ({ PROJECT, DOCX }) => {
+      DOCX.flow.unshift({ type: 'annotation', raw: 'my note' })
+      DOCX.styles.paragraph.italics = true
+      PROJECT.chapters[0].entities = [
+        { type: 'paragraph', raw: 'first<div>second</div>' },
+        { type: 'list', raw: 'item<div>same item</div>' },
+        {
+          type: 'checkbox',
+          raw: 'task',
+          external: { checkbox: { select: true } },
+        },
+      ]
+    })
+
+    expect(find('my note')).toBeTruthy()
+    expect(find('>first<')).not.toContain('>second<')
+    expect(find('>second<')).toContain('<w:i/>')
+    expect(find('>item<')).toContain('>same item<')
+    expect(find('>item<')).not.toContain('w:firstLine')
+    expect(find('>task<')).toContain('<w14:checked w14:val="1"/>')
+  })
+
+  it('embeds the images and reports the broken ones', async () => {
+    const raw = `data:image/png;base64,${btoa(String.fromCharCode(...PNG))}`
+    const image = (value: string) => ({
+      type: 'image',
+      raw: value,
+      external: {
+        image: {
+          name: 'photo.png',
+          alignment: 'right',
+          size: { width: 1204, height: 400 },
+        },
+      },
+    })
+    const { find, toast } = await generate(undefined, ({ PROJECT }) => {
+      PROJECT.chapters[0].entities = [
+        image(raw),
+        image('broken'),
+        { ...image('&nbsp;'), type: 'drau' },
+      ]
+    })
+
+    expect(find('photo.png')).toContain('<w:jc w:val="right"/>')
+    // reduced to the width of the page: 602 x 200 px
+    expect(find('photo.png')).toContain(`cx="${602 * 9525}" cy="${200 * 9525}"`)
+    expect(toast.warning).toHaveBeenCalledTimes(1)
+    expect(toast.error).not.toHaveBeenCalled()
   })
 
   it('embeds the watermark as a png', async () => {

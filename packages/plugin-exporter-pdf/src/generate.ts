@@ -14,8 +14,8 @@ import { computed } from 'vue-demi'
 import { getPDFUtils } from 'better-write-plugin-theme'
 import { getLines, parse } from 'better-write-contenteditable-ast'
 import { HEXToCMYK } from 'better-write-color-converter'
+import { getDocumentImage } from 'better-write-image-converter'
 import { createFonts } from './fonts'
-import { getPDFImage } from './images'
 
 /** images used by the document, already in a format accepted by the PDF */
 interface PDFAssets {
@@ -396,7 +396,7 @@ export const PluginPDFSet = (
 
     const image = async (entity: Entity) => {
       const { alignment, size } = entity.external?.image ?? {}
-      const raw = await getPDFImage(entity.raw, size)
+      const raw = await getDocumentImage(entity.raw, size)
 
       if (!raw) {
         // a drawing that was never started has nothing to show
@@ -1182,10 +1182,10 @@ export const PluginPDFSet = (
     const { base, lineBreak, switcher } = stores.PDF.styles
 
     const [cover, main, line] = await Promise.all([
-      switcher.cover ? getPDFImage(base.background.data) : null,
-      switcher.main ? getPDFImage(base.background.main) : null,
+      switcher.cover ? getDocumentImage(base.background.data) : null,
+      switcher.main ? getDocumentImage(base.background.main) : null,
       lineBreak.image.active
-        ? getPDFImage(lineBreak.image.data, lineBreak.image)
+        ? getDocumentImage(lineBreak.image.data, lineBreak.image)
         : null,
     ])
 
@@ -1243,7 +1243,7 @@ export const PluginPDFSet = (
         hooks.toast.success(hooks.i18n.t(message))
 
         if (brokenImages)
-          hooks.toast.warning(hooks.i18n.t('toast.pdf.brokenImages'))
+          hooks.toast.warning(hooks.i18n.t('toast.generics.brokenImages'))
       } catch (err) {
         if (hooks.env.isDev()) console.error(err)
 

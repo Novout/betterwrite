@@ -140,3 +140,5 @@ export const getImageFileRaw = (
     _.click()
   })
 }
+
+export * from './document'
