@@ -120,12 +120,7 @@
       class="flex items-center justify-between w-full"
     >
       <p class="truncate ml-3">
-        {{
-          ASTUtils.normalize(props.entity.raw, {
-            type: 'all',
-            whitespace: true,
-          })
-        }}
+        {{ entityText(props.entity) }}
       </p>
       <div class="flex items-center">
         <div>
@@ -167,9 +162,7 @@
       "
       class="ml-2 text-xs truncate w-full"
     >
-      {{
-        ASTUtils.normalize(props.entity.raw, { type: 'all', whitespace: true })
-      }}
+      {{ entityText(props.entity) }}
     </p>
   </div>
 </template>
@@ -180,7 +173,7 @@
   import { useProjectStore } from '@/store/project'
   import { useEnv } from '@/use/env'
   import { usePage } from '@/use/page'
-  import { ASTUtils } from 'better-write-contenteditable-ast'
+  import { entityText } from '@/use/statistics'
   import { ContextState, Entity } from 'better-write-types'
   import { computed } from 'vue'
 

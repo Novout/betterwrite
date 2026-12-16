@@ -1275,9 +1275,12 @@ export default {
         passwordMismatch: 'As senhas não coincidem. Exportação cancelada.',
         passwordGet: 'Este arquivo está criptografado. Digite a senha:',
         passwordWrong: 'Senha incorreta. Não foi possível abrir o arquivo.',
+        invalid: 'Este arquivo .bw está danificado ou não é um projeto.',
       },
       docx: {
         generate: 'DOCX Baixado com Sucesso!',
+        invalid:
+          'Não foi possível ler este documento. Se for um .doc antigo, salve-o como .docx no Word e tente novamente.',
       },
       txt: {
         generate: 'TXT Baixado com Sucesso!',

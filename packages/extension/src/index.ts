@@ -151,7 +151,9 @@ export const readBW = async (
 ): Promise<ProjectObject> => {
   // peek at entries to decide the path
   const peekReader = new ZipReader(new BlobReader(blob))
-  const encrypted = await isEncryptedZip(peekReader)
+  const encrypted = await isEncryptedZip(peekReader).catch(() => {
+    throw new Error('invalid-bw')
+  })
   await peekReader.close()
 
   if (encrypted) {
@@ -165,14 +167,14 @@ export const readBW = async (
     return decryptBW(blob, password)
   }
 
-  // original unencrypted path
-  const zipFileReader = new BlobReader(blob)
-  const writer = new TextWriter()
-  const zipReader = new ZipReader(zipFileReader)
-  const firstEntry = (await zipReader.getEntries()).shift()
+  const zipReader = new ZipReader(new BlobReader(blob))
+  const entry = (await zipReader.getEntries()).find(
+    ({ filename }) => filename === 'data.json',
+  )
 
-  // @ts-expect-error
-  const data = await firstEntry.getData(writer)
+  if (!entry) throw new Error('invalid-bw')
+
+  const data = await (entry as FileEntry).getData(new TextWriter())
 
   await zipReader.close()
 

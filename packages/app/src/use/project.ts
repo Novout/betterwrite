@@ -23,7 +23,7 @@ import { usePlugin } from 'better-write-plugin-core'
 import { useBreakpoint } from './breakpoint'
 import { useFileSystemAccess } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
-import { read } from 'better-write-plugin-importer'
+import { getImporter } from 'better-write-plugin-importer'
 import useEmitter from './emitter'
 import { writeBW, encryptBW } from 'better-write-extension'
 import { restoreEditorScroll } from './chapter-scroll'
@@ -150,7 +150,8 @@ export const useProject = () => {
       return
     }
 
-    if (context.id) AUTH.account.project_id_activity = context.id
+    // the id of the project that was open must not go to this one
+    AUTH.account.project_id_activity = context.id ?? null
 
     PROJECT.load(context.project)
 
@@ -286,60 +287,15 @@ export const useProject = () => {
 
       if (!file) return
 
-      const isDoc = file.name.endsWith('.doc') || file.name.endsWith('.docx')
-      const isBW = file.name.endsWith('.bw')
-      const isTXT = file.name.endsWith('.txt')
+      const importer = getImporter(file.name)
 
-      if (!isDoc && !isBW && !isTXT) {
+      if (!importer) {
         toast.warning(t('toast.project.unsupportedExtension'))
 
         return
       }
 
-      let type: 'data' | 'raw' | 'text' = 'text'
-
-      if (isDoc) type = 'data'
-      if (isBW) type = 'raw'
-      if (isTXT) type = 'text'
-
-      read(file, type)
-        .then((data) => {
-          const filename = file.name
-            .replace('.bw', '')
-            .replace('.docx', '')
-            .replace('.doc', '')
-            .replace('.txt', '')
-
-          if (isBW) {
-            plugin.emit('plugin-importer-bw', {
-              data,
-              fileName: filename,
-            })
-
-            return
-          }
-
-          if (isDoc) {
-            plugin.emit('plugin-importer-docx', {
-              data,
-              fileName: filename,
-            })
-
-            return
-          }
-
-          if (isTXT) {
-            plugin.emit('plugin-importer-txt', {
-              data,
-              fileName: filename,
-            })
-
-            return
-          }
-        })
-        .catch(() => {
-          toast.error(t('toast.project.error'))
-        })
+      plugin.emit(importer.event, { data: file, fileName: importer.fileName })
     })
     _.click()
   }

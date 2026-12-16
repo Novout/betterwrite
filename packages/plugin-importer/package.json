@@ -23,10 +23,12 @@
     "README.md"
   ],
   "dependencies": {
+    "@zip.js/zip.js": "2.27.0",
     "better-write-extension": "^1.4.2",
     "better-write-plugin-core": "^1.4.2",
     "better-write-types": "^1.4.2",
-    "vue-demi": "latest"
+    "vue-demi": "latest",
+    "xml-js": "1.6.11"
   },
   "devDependencies": {
     "prettier": "2.5.1",

@@ -595,9 +595,6 @@ importers:
       '@vue/composition-api':
         specifier: ^1.0.0-rc.1
         version: 1.0.0-rc.1(vue@3.5.47(typescript@6.0.3))
-      better-write-extension:
-        specifier: ^1.4.2
-        version: link:../extension
       better-write-image-converter:
         specifier: ^1.4.2
         version: link:../image-converter
@@ -773,6 +770,9 @@ importers:
       '@vue/composition-api':
         specifier: ^1.0.0-rc.1
         version: 1.0.0-rc.1(vue@3.5.47(typescript@6.0.3))
+      '@zip.js/zip.js':
+        specifier: 2.27.0
+        version: 2.27.0
       better-write-extension:
         specifier: ^1.4.2
         version: link:../extension
@@ -788,6 +788,9 @@ importers:
       vue-demi:
         specifier: latest
         version: 0.14.10(@vue/composition-api@1.0.0-rc.1(vue@3.5.47(typescript@6.0.3)))(vue@3.5.47(typescript@6.0.3))
+      xml-js:
+        specifier: 1.6.11
+        version: 1.6.11
     devDependencies:
       prettier:
         specifier: 2.5.1

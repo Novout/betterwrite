@@ -14,9 +14,7 @@
         v-if="!env.isEmptyProject(PROJECT.name)"
         class="ml-1 truncate font-bold"
       >
-        {{ CONTEXT.entities[0]?.raw === '<br />' ?
-        t('editor.aside.graph.chapters') : CONTEXT.entities[0]?.raw ||
-        t('editor.aside.graph.chapters') }}
+        {{ title || t('editor.aside.graph.chapters') }}
       </p>
     </div>
     <AsideGraphControl
@@ -42,6 +40,7 @@
   import { useProjectStore } from '@/store/project'
   import { useEnv } from '@/use/env'
   import { useGraph } from '@/use/graph'
+  import { entityText } from '@/use/statistics'
   import { useUtils } from '@/use/utils'
   import { useToggle } from '@vueuse/core'
   import { computed, watch } from 'vue'
@@ -57,6 +56,11 @@
   const [value, toggle] = useToggle(true)
 
   const name = computed(() => PROJECT.nameRaw)
+  const title = computed(() => {
+    const [first] = CONTEXT.entities
+
+    return first ? entityText(first).trim() : ''
+  })
   const chapters = computed(() => PROJECT.chapters)
 
   watch(name, () => {

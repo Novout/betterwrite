@@ -27,7 +27,7 @@
         @keydown="block.onKeyboard"
         @input="block.onInput"
       >
-        {{ props.entity.raw === '<br />' ? '' : props.entity.raw }}
+        {{ entityText(props.entity) }}
       </span>
     </div>
   </EditorEntityDefaultContainer>
@@ -37,6 +37,7 @@
   import { useContextStore } from '@/store/context'
   import { useEditorStore } from '@/store/editor'
   import { useBlockText } from '@/use/block/text'
+  import { entityText } from '@/use/statistics'
   import { useFocus } from '@vueuse/core'
   import { Entity } from 'better-write-types'
   import { computed, onMounted, ref } from 'vue'

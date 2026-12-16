@@ -98,6 +98,10 @@ export const useProjectStore = defineStore('project', {
       this.type = payload.type
       this.base =
         payload.type === 'only-annotations' ? 'annotations' : 'chapter'
+      this.producer = payload.producer ?? payload.creator
+      this.keywords = payload.keywords ?? ''
+      this.image = payload.image
+      if (payload.pdf) this.pdf = payload.pdf
       this.subject = payload.subject
       this.pageLoaded = payload.pageLoaded
       this.schemaLoaded = payload.schemaLoaded

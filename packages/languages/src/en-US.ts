@@ -1264,9 +1264,12 @@ export default {
         passwordMismatch: 'Passwords do not match. Export cancelled.',
         passwordGet: 'This file is encrypted. Enter the password:',
         passwordWrong: 'Wrong password. Could not open the file.',
+        invalid: 'This .bw file is damaged or is not a project.',
       },
       docx: {
         generate: 'Successfully Downloaded DOCX!',
+        invalid:
+          'This document could not be read. If it is an old .doc, save it as .docx in Word and try again.',
       },
       html: {
         generate: 'Successfully Downloaded HTML!',
