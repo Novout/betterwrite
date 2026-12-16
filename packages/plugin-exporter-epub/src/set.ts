@@ -5,109 +5,181 @@ import {
   PluginTypes,
 } from 'better-write-types'
 import { On } from 'better-write-plugin-core'
-import { mapText } from 'better-write-contenteditable-ast'
-import { escapeContent, escapeText } from './xml'
-// @ts-ignore
-import { Epub, ready } from 'epub-gen3/browser'
+import { getDocumentImage } from 'better-write-image-converter'
+import { Epub, ready, type EpubImageBrowser } from 'epub-gen3/browser'
+import { saveAs } from 'file-saver'
+import { epubChapter, isImage } from './content'
+import { customStyle, getStyles } from './styles'
+import { escapeText } from './xml'
 
-const bionicWord = (word: string): string => {
-  const len = Math.ceil(word.length * 0.45)
-  return `<b>${word.slice(0, len)}</b>${word.slice(len)}`
+/** the library creates the folder `images` */
+const toImage = (id: string, url: string, cover = false) => {
+  const data = url.slice(url.indexOf(',') + 1)
+
+  return {
+    id,
+    path: `${id}.${data.startsWith('iVBOR') ? 'png' : 'jpg'}`,
+    data,
+    cover,
+  }
 }
-
-const bionicHtml = (text: string): string => {
-  // only the text: tags and their attributes stay as they are
-  return mapText(text, (part) => part.replace(/\S+/g, bionicWord))
-}
-
-// the bold of the app (substitutions) is an <i> with a class, which would be
-// shown as italic in the book
-const fixBold = (text: string): string =>
-  text.replace(/<i class="font-bold[^"]*">(.*?)<\/i>/g, '<b>$1</b>')
 
 export const PluginEpubSet = (
   emitter: PluginTypes.PluginEmitter,
   stores: PluginTypes.PluginStores,
   hooks: PluginTypes.PluginHooks,
 ) => {
-  const isValidType = (val: Entity) => {
-    return (
-      !hooks.entity.utils().isFixedRaw(val.raw) &&
-      val.type !== 'image' &&
-      val.type !== 'drau'
+  const { isLoading } = hooks.vueuse.integration.progress
+
+  let generating = false
+
+  const getCustomIndex = ({ external }: Entity) =>
+    external?.paragraph?.active
+      ? stores.PROJECT.templates.generators.findIndex(
+          ({ className }) => className === external.paragraph?.class,
+        )
+      : -1
+
+  const getCSS = () =>
+    getStyles(
+      stores.PROJECT.templates.generators.map((generator, index) => {
+        const alignment = hooks.transformer
+          .docx()
+          .entityAlignment(generator.alignment, 'setter')
+
+        return customStyle(
+          `.style-${index + 1}`,
+          alignment === 'both' ? 'justify' : alignment,
+          generator,
+        )
+      }),
     )
-  }
 
-  const contents = (options: EPUBDocOptions): string[][] => {
-    const raw: string[][] = []
+  const create = async (bionicReading: boolean) => {
+    const chapters: ContextState[] = stores.PROJECT.chapters
+    const images: EpubImageBrowser[] = []
+    const paths = new Map<Entity, string>()
 
-    stores.PROJECT.chapters.forEach(({ entities: list }: ContextState) => {
-      let data = []
+    let brokenImages = 0
 
-      for (const entity of list) {
-        if (isValidType(entity)) {
-          const purged = escapeContent(
-            fixBold(hooks.substitution.purge(entity.raw)),
-          )
+    const { base, switcher } = stores.PDF.styles
+    const cover = switcher.cover
+      ? await getDocumentImage(base.background.data)
+      : null
 
-          // the first text is the chapter title, also used in the table of
-          // contents, where tags are not allowed
-          if (!data.length) data.push(purged.replace(/<[^>]*>/g, ''))
-          else data.push(options.bionicReading ? bionicHtml(purged) : purged)
+    if (cover) images.push(toImage('cover-image', cover, true))
+
+    for (const { entities } of chapters) {
+      for (const entity of entities) {
+        if (!isImage(entity)) continue
+
+        const url = await getDocumentImage(
+          entity.raw,
+          entity.external?.image?.size,
+        )
+
+        if (!url) {
+          // a drawing that was never started has nothing to show
+          if (entity.raw && !hooks.entity.utils().isFixedRaw(entity.raw))
+            brokenImages++
+
+          continue
         }
-      }
 
-      raw.push(data)
+        const image = toImage(`image-${paths.size + 1}`, url)
+
+        images.push(image)
+        paths.set(entity, `images/${image.path}`)
+      }
+    }
+
+    const contents = chapters.map((chapter, index) => {
+      const { title, html } = epubChapter(chapter, {
+        purge: hooks.substitution.purge,
+        isFixedRaw: hooks.entity.utils().isFixedRaw,
+        getClass: (entity) => {
+          const custom = getCustomIndex(entity)
+
+          return custom === -1 ? undefined : `style-${custom + 1}`
+        },
+        getImage: (entity) => paths.get(entity),
+        bionicReading,
+      })
+
+      return [
+        // the name of the file comes from the title: the comment, invisible in
+        // the book, keeps it unique when two chapters have the same title
+        `<!--chapter ${index + 1}-->${title || index + 1}`,
+        // the library puts each text inside a <p>, and the blocks can't be
+        // there. The empty ones that are left are hidden by the styles
+        ...(html ? [`</p>\n${html}\n<p>`] : []),
+      ]
     })
 
-    return raw
-  }
-
-  const generate = async (options: EPUBDocOptions) => {
     await ready
+
+    // an empty value is invalid in these fields
+    const { nameRaw, creator, producer, subject } = stores.PROJECT
+    const title = escapeText(nameRaw)
 
     const epub = new Epub(
       {
-        title: escapeText(stores.PROJECT.nameRaw),
-        author: escapeText(stores.PROJECT.creator),
-        description: escapeText(stores.PROJECT.subject),
-        publisher: escapeText(stores.PROJECT.producer),
-        tocTitle: escapeText(stores.PROJECT.nameRaw),
-        lang: 'en',
+        title,
+        author: escapeText(creator) || 'Better Write',
+        description: escapeText(subject) || title,
+        publisher: escapeText(producer) || 'betterwrite.io',
+        tocTitle: hooks.i18n.t('editor.pdf.base.summary.title'),
+        lang: hooks.i18n.locale.value === 'en' ? 'en' : 'pt-BR',
         fonts: [],
+        css: getCSS(),
         version: 3,
       },
-      contents(options),
+      contents,
     )
 
-    download(epub, stores.PROJECT.nameRaw)
+    if (images.length) epub.setImages(images)
+
+    return { bytes: epub.archive(), brokenImages }
   }
 
-  const download = (epub: Epub, title: string) => {
-    const bytes = epub.archive()
-    const blob = new Blob([bytes as any], { type: 'application/epub+zip' })
-    const url = URL.createObjectURL(blob)
-    const a = Object.assign(document.createElement('a'), {
-      href: url,
-      download: `${title}.epub`,
-    })
-    a.click()
+  const download = async (options?: EPUBDocOptions) => {
+    if (generating || hooks.env.isEmptyProject(stores.PROJECT.name)) return
 
-    hooks.toast.success(hooks.i18n.t('toast.project.epub.generate'))
-    emitter.emit('plugin-document-exported')
+    generating = true
+    isLoading.value = true
+
+    hooks.toast.info(hooks.i18n.t('toast.generics.load'))
+
+    try {
+      // the text being typed is only in the editor until now
+      await hooks.storage.normalize()
+
+      const { bytes, brokenImages } = await create(
+        options?.bionicReading ?? !!stores.ABSOLUTE.bionicReading,
+      )
+
+      saveAs(
+        new Blob([bytes as BlobPart], { type: 'application/epub+zip' }),
+        hooks.project.utils().exportFullName('epub'),
+      )
+
+      hooks.toast.success(hooks.i18n.t('toast.project.epub.generate'))
+      emitter.emit('plugin-document-exported')
+
+      if (brokenImages)
+        hooks.toast.warning(hooks.i18n.t('toast.generics.brokenImages'))
+    } catch (err) {
+      if (hooks.env.isDev()) console.error(err)
+
+      hooks.toast.error(hooks.i18n.t('toast.generics.error'))
+    } finally {
+      generating = false
+      isLoading.value = false
+    }
   }
 
   On.externals().PluginEpubGenerate(emitter, [
-    async (options: EPUBDocOptions) => {
-      try {
-        // the text being typed is only in the editor until now
-        await hooks.storage.normalize()
-
-        await generate(options ?? { bionicReading: false })
-      } catch {
-        hooks.toast.error(hooks.i18n.t('toast.generics.error'))
-      }
-    },
+    (options?: EPUBDocOptions) => download(options),
     () => {},
   ])
 }

@@ -4,6 +4,8 @@ export interface TextAST {
   italic: boolean
   underline: boolean
   link: boolean
+  /** address of the link */
+  href?: string
 }
 
 export interface TextASTTag {
@@ -11,6 +13,8 @@ export interface TextASTTag {
   italic: boolean
   underline: boolean
   link: boolean
+  /** address of the link */
+  href?: string
 }
 
 export interface ASTNormalizeOptions {

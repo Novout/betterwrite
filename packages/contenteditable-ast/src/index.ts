@@ -51,8 +51,11 @@ const formatting = (element: Element): Partial<TextASTTag> => {
     }
     case 'u':
       return { underline: true }
-    case 'a':
-      return { link: true }
+    case 'a': {
+      const { href } = element.properties
+
+      return { link: true, ...(typeof href === 'string' ? { href } : {}) }
+    }
   }
 
   return {}

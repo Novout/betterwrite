@@ -1,3 +1,4 @@
 export interface EPUBDocOptions {
-  bionicReading: boolean
+  /** defaults to the current state of the editor */
+  bionicReading?: boolean
 }

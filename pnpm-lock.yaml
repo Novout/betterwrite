@@ -671,6 +671,9 @@ importers:
       better-write-contenteditable-ast:
         specifier: ^1.4.2
         version: link:../contenteditable-ast
+      better-write-image-converter:
+        specifier: ^1.4.2
+        version: link:../image-converter
       better-write-plugin-core:
         specifier: ^1.4.2
         version: link:../plugin-core
@@ -678,8 +681,11 @@ importers:
         specifier: ^1.4.2
         version: link:../types
       epub-gen3:
-        specifier: 0.3.0
-        version: 0.3.0
+        specifier: 0.4.0
+        version: 0.4.0
+      file-saver:
+        specifier: 2.0.5
+        version: 2.0.5
 
   packages/plugin-exporter-html:
     dependencies:
@@ -4035,9 +4041,6 @@ packages:
     resolution: {integrity: sha512-DoSM9VyG6O3vqBf+p3Gjgr/Q52HYBBtO3v+4koAxt1MnWr+zEnxE+nke/yXS4lt2P4SYCHQ4V3f1i88LQVOpAw==}
     engines: {node: '>=4'}
     hasBin: true
-
-  epub-gen3@0.3.0:
-    resolution: {integrity: sha512-Vi14IzFEUF2OdwPybbJdiOXUzXJPv76aADvOrQ4FqfmSYanpqw08bw3WM0o4q55SPagGszo2y9GwOsRG+8xVQg==}
 
   epub-gen3@0.4.0:
     resolution: {integrity: sha512-tslbcUxHahPGLpm3ghhmAeeQtraoZU2Uhm3FifXVL2TqcM9RqFnfKlE2Tg2cnIu+v3wCSJfKbDnDbQSUxA7oSw==}
@@ -11297,8 +11300,6 @@ snapshots:
   env-paths@2.2.1: {}
 
   envinfo@7.19.0: {}
-
-  epub-gen3@0.3.0: {}
 
   epub-gen3@0.4.0: {}
 
