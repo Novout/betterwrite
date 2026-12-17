@@ -180,6 +180,12 @@ export default {
           text: 'Texte de l’éditeur',
           layout: 'Mise en page',
           editorWidth: 'Largeur de l’éditeur',
+          editorWidths: {
+            narrow: 'Étroite',
+            medium: 'Moyenne',
+            wide: 'Large',
+            full: 'Pleine largeur',
+          },
           fontFamily: 'Police par défaut',
           fontWeight: 'Graisse de la police',
           fontSize: 'Taille de la police',

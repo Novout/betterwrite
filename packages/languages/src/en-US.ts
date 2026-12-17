@@ -177,6 +177,12 @@ export default {
           text: 'Editor Text',
           layout: 'Layout',
           editorWidth: 'Editor Width',
+          editorWidths: {
+            narrow: 'Narrow',
+            medium: 'Medium',
+            wide: 'Wide',
+            full: 'Full width',
+          },
           fontFamily: 'Font Family',
           fontWeight: 'Font Weight',
           fontSize: 'Font Size',

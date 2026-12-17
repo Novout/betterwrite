@@ -111,6 +111,12 @@
             v-model="EDITOR.styles.base.editorWidth"
             :specific="true"
             :arr="['narrow', 'medium', 'wide', 'full']"
+            :label="
+              (width: string) =>
+                t(
+                  `editor.preferences.configuration.editor.editorWidths.${width}`,
+                )
+            "
           />
         </div>
       </div>

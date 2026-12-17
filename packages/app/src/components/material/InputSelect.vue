@@ -3,13 +3,13 @@
     <div>
       <ListboxButton
         ref="button"
-        :title="String(cmp ?? '')"
+        :title="display(cmp)"
         @click="updateOptionsPosition"
         @keydown="updateOptionsPosition"
         class="w-full py-2 pl-3 pr-10 text-left bg-theme-background-4 shadow-md cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-opacity-75 focus-visible:ring-white focus-visible:ring-offset-orange-300 focus-visible:ring-offset-2 focus-visible:border-indigo-500 sm:text-sm"
       >
         <span :class="[aside ? 'w-12' : '']" class="block truncate">{{
-          cmp
+          display(cmp)
         }}</span>
       </ListboxButton>
 
@@ -46,8 +46,8 @@
                   fontFamily: font ? (it as string) : '',
                   width: widthItems ? `${widthItems}px` : '',
                 }"
-                :title="String(it)"
-                >{{ it }}</span
+                :title="display(it)"
+                >{{ display(it) }}</span
               >
               <span
                 v-if="selected"
@@ -75,7 +75,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref } from 'vue'
+  import { computed, ref, type PropType } from 'vue'
 
   const props = defineProps({
     modelValue: {
@@ -104,7 +104,15 @@
       required: false,
       type: Number,
     },
+    /** text shown for each option (e.g. translated); the value is kept */
+    label: {
+      required: false,
+      type: Function as PropType<(value: any) => string>,
+    },
   })
+
+  const display = (value: unknown) =>
+    props.label ? props.label(value) : String(value ?? '')
 
   // options are `fixed` + `max-w-60` (15rem) and open aligned to the button's
   // left edge: near the right edge of the screen they overflowed it

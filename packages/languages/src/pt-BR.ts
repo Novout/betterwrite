@@ -178,6 +178,12 @@ export default {
           text: 'Texto do Editor',
           layout: 'Layout',
           editorWidth: 'Largura do Editor',
+          editorWidths: {
+            narrow: 'Estreita',
+            medium: 'Média',
+            wide: 'Larga',
+            full: 'Tela inteira',
+          },
           fontFamily: 'Fonte Padrão',
           fontWeight: 'Estilo da Fonte',
           fontSize: 'Tamanho da Fonte',
