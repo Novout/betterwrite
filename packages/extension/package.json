@@ -16,7 +16,9 @@
     "build": "tsdown"
   },
   "dependencies": {
-    "better-write-types": "^1.4.2"
+    "@zip.js/zip.js": "2.27.0",
+    "better-write-types": "^1.4.2",
+    "destr": "2.0.5"
   },
   "files": [
     "dist/**/*",

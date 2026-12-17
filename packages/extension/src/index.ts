@@ -11,34 +11,36 @@ import {
 import { ProjectObject } from 'better-write-types'
 import { destr } from 'destr'
 
-export const writeMimetype = (): TextReader => {
-  const reader = new TextReader('application/bw+zip')
+const MIMETYPE = 'application/bw+zip'
 
-  return reader
-}
+export const writeMimetype = (): TextReader => new TextReader(MIMETYPE)
 
-export const writeBW = async (data: string) => {
+/** like EPUB/ODF, the mimetype goes first and uncompressed */
+const createZip = async (
+  files: (zip: ZipWriter<Blob>) => Promise<void>,
+): Promise<Blob> => {
   const writer = new BlobWriter()
-  const json = new TextReader(data)
+  const zip = new ZipWriter(writer)
 
-  const zipWriter = new ZipWriter(writer)
-  await zipWriter.add('data.json', json)
+  await zip.add('mimetype', writeMimetype(), { level: 0 })
+  await files(zip)
+  await zip.close()
 
-  const mimetype = writeMimetype()
-  await zipWriter.add('mimetype', mimetype)
-
-  await zipWriter.close()
-
-  const target = await writer.getData()
-
-  return target
+  return writer.getData()
 }
+
+export const writeBW = (data: string): Promise<Blob> =>
+  createZip(async (zip) => {
+    await zip.add('data.json', new TextReader(data))
+  })
 
 // --- WebCrypto helpers ---
 
 const PBKDF2_ITERATIONS = 200_000
 const SALT_LEN = 16
 const IV_LEN = 12
+/** AES-GCM appends a 16-byte authentication tag */
+const TAG_LEN = 16
 
 const deriveKey = async (
   password: string,
@@ -88,39 +90,64 @@ export const encryptBW = async (
   payload.set(iv, SALT_LEN)
   payload.set(ciphertext, SALT_LEN + IV_LEN)
 
-  const blobWriter = new BlobWriter()
-  const zipWriter = new ZipWriter(blobWriter)
-
-  await zipWriter.add(
-    'meta.json',
-    new TextReader(JSON.stringify({ encrypted: true, version: 1 })),
-  )
-  await zipWriter.add('encrypted.bin', new BlobReader(new Blob([payload])))
-  await zipWriter.add('mimetype', writeMimetype())
-  await zipWriter.close()
-
-  return blobWriter.getData()
+  return createZip(async (zip) => {
+    await zip.add(
+      'meta.json',
+      new TextReader(JSON.stringify({ encrypted: true, version: 1 })),
+    )
+    await zip.add('encrypted.bin', new BlobReader(new Blob([payload])))
+  })
 }
 
-const isEncryptedZip = async (zipReader: ZipReader<Blob>): Promise<boolean> => {
-  const entries = await zipReader.getEntries()
-
-  return entries.some((e: Entry) => e.filename === 'meta.json')
-}
-
-export const decryptBW = async (
+/** opens the zip, runs `fn` with its entries and always closes the reader */
+const withEntries = async <T>(
   blob: Blob,
+  fn: (entries: Entry[]) => Promise<T>,
+): Promise<T> => {
+  const reader = new ZipReader(new BlobReader(blob))
+
+  try {
+    const entries = await reader.getEntries().catch(() => {
+      throw new Error('invalid-bw')
+    })
+
+    return await fn(entries)
+  } finally {
+    await reader.close().catch(() => {})
+  }
+}
+
+const findFile = (entries: Entry[], name: string): FileEntry | undefined =>
+  entries.find(
+    (entry): entry is FileEntry => entry.filename === name && !entry.directory,
+  )
+
+const isEncrypted = (entries: Entry[]) =>
+  entries.some(({ filename }) => filename === 'meta.json')
+
+const parseProject = (text: string): ProjectObject => {
+  const content = destr<unknown>(text)
+
+  if (!content || typeof content !== 'object' || Array.isArray(content))
+    throw new Error('invalid-bw')
+
+  return content as ProjectObject
+}
+
+const decryptEntries = async (
+  entries: Entry[],
   password: string,
 ): Promise<ProjectObject> => {
-  const zipReader = new ZipReader(new BlobReader(blob))
-  const entries = await zipReader.getEntries()
+  const entry = findFile(entries, 'encrypted.bin')
 
-  const encEntry = entries.find((e) => e.filename === 'encrypted.bin')
+  if (!entry) throw new Error('invalid-bw')
 
-  if (!encEntry) throw new Error('encrypted.bin not found')
+  const payload = new Uint8Array(
+    await (await entry.getData(new BlobWriter())).arrayBuffer(),
+  )
 
-  const payloadBlob = await (encEntry as FileEntry).getData(new BlobWriter())
-  const payload = new Uint8Array(await payloadBlob.arrayBuffer())
+  if (payload.byteLength < SALT_LEN + IV_LEN + TAG_LEN)
+    throw new Error('invalid-bw')
 
   const salt = payload.slice(0, SALT_LEN)
   const iv = payload.slice(SALT_LEN, SALT_LEN + IV_LEN)
@@ -140,43 +167,34 @@ export const decryptBW = async (
     throw new Error('wrong-password')
   }
 
-  await zipReader.close()
-
-  return destr(new TextDecoder().decode(plaintext))
+  return parseProject(new TextDecoder().decode(plaintext))
 }
 
-export const readBW = async (
+export const decryptBW = (
+  blob: Blob,
+  password: string,
+): Promise<ProjectObject> =>
+  withEntries(blob, (entries) => decryptEntries(entries, password))
+
+export const readBW = (
   blob: Blob,
   getPassword?: () => Promise<string | null>,
-): Promise<ProjectObject> => {
-  // peek at entries to decide the path
-  const peekReader = new ZipReader(new BlobReader(blob))
-  const encrypted = await isEncryptedZip(peekReader).catch(() => {
-    throw new Error('invalid-bw')
+): Promise<ProjectObject> =>
+  withEntries(blob, async (entries) => {
+    if (isEncrypted(entries)) {
+      if (!getPassword)
+        throw new Error('File is encrypted but no password provider was given')
+
+      const password = await getPassword()
+
+      if (password === null) throw new Error('cancelled')
+
+      return decryptEntries(entries, password)
+    }
+
+    const entry = findFile(entries, 'data.json')
+
+    if (!entry) throw new Error('invalid-bw')
+
+    return parseProject(await entry.getData(new TextWriter()))
   })
-  await peekReader.close()
-
-  if (encrypted) {
-    if (!getPassword)
-      throw new Error('File is encrypted but no password provider was given')
-
-    const password = await getPassword()
-
-    if (password === null) throw new Error('cancelled')
-
-    return decryptBW(blob, password)
-  }
-
-  const zipReader = new ZipReader(new BlobReader(blob))
-  const entry = (await zipReader.getEntries()).find(
-    ({ filename }) => filename === 'data.json',
-  )
-
-  if (!entry) throw new Error('invalid-bw')
-
-  const data = await (entry as FileEntry).getData(new TextWriter())
-
-  await zipReader.close()
-
-  return destr(data)
-}
