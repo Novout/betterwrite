@@ -1,5 +1,4 @@
 {
   "npmClient": "pnpm",
-  "useWorkspaces": true,
   "version": "1.4.2"
 }
