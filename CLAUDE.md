@@ -6,7 +6,7 @@
 
 ## Monorepo Structure
 
-Managed with **pnpm workspaces** + **Lerna** + **Nx** (task caching).
+Managed with **pnpm workspaces** + **Lerna 10** + **Nx 24** (task orchestration and caching). See [Task Runner](#task-runner-lerna--nx).
 
 ```
 packages/
@@ -62,7 +62,15 @@ pnpm lint
 
 Requires a `.env.local` file in `packages/app/` — copy from `.env.example`.
 
-Node 22.18+ (or 24.11+) and pnpm 12+ required. Packages are built with **tsdown**; each `packages/*/tsdown.config.mts` calls the shared `tsdown.base.mts` at the root.
+Node 22.22.2+, 24.15+ or 26 (Lerna 10 `engines`) and pnpm 12+ required. CI runs the tests on Node 22, 24 and 26. Packages are built with **tsdown**; each `packages/*/tsdown.config.mts` calls the shared `tsdown.base.mts` at the root.
+
+### Task Runner (Lerna + Nx)
+
+- `pnpm dev`, `pnpm build` and `pnpm serve` are `lerna run <target>`; Lerna delegates the scheduling to Nx (`nx` comes as a Lerna dependency, not declared in the root `package.json`).
+- `lerna.json` only holds `npmClient: pnpm` and the shared `version`. Workspaces come from `pnpm-workspace.yaml` (the old `useWorkspaces` option no longer exists). No `$schema` there: Lerna's schema references a remote URL that VS Code refuses to load.
+- `nx.json` uses `targetDefaults`: `build` is cached (`cache: true`, outputs `{projectRoot}/dist/**`) and `dev`/`serve`/`build` depend on `^build` (workspace dependencies are built first). Nx 24 requires output paths to start with `{projectRoot}/` or `{workspaceRoot}/`; the legacy `tasksRunnerOptions` block is gone.
+- The cache lives in `.nx/` (gitignored). Skip it with `pnpm exec lerna run build --skip-nx-cache`; run a single package with `--scope <package-name>`.
+- Call workspace binaries through `pnpm exec` (`pnpm exec lerna`, `pnpm exec nx`, `pnpm exec vitest`).
 
 ## Coding Conventions
 
@@ -84,17 +92,17 @@ pnpm minor   # minor bump
 pnpm major   # major bump
 ```
 
-Do not manually edit version fields in `package.json` or `lerna.json`.
+`generi` calls `lerna version` (`--no-git-tag-version --no-push --force-publish`), which bumps every package, the internal `better-write-*` dependency ranges and `lerna.json` together. Do not manually edit version fields in `package.json` or `lerna.json`.
 
 ## Testing
 
-Tests use **Vitest** with `happy-dom`. Run with `pnpm test`. Tests live alongside source files or in `__tests__/` subdirectories within packages. Keep tests focused on pure logic (generators, AST transforms, utilities) — do not test Vue component internals directly.
+Tests use **Vitest** with `happy-dom`. Run with `pnpm test` — no build needed: `vitest.config.mts` aliases every workspace package (`better-write-*`) to its `src/index.ts`, as the CI runs the tests without `dist/`. Tests live alongside source files or in `__tests__/` subdirectories within packages. Keep tests focused on pure logic (generators, AST transforms, utilities) — do not test Vue component internals directly.
 
 ## Important Constraints
 
 - **No server-side code.** Everything must run in the browser. Avoid Node-only APIs.
 - **No new direct `localStorage` usage.** Use the `client-storage` package (IndexedDB-backed) to avoid the 10 MB limit.
-- **Nx caches build outputs** in `dist/**`. If builds seem stale, run `pnpm build` from root to let Nx decide what to rebuild.
+- **Nx caches build outputs** (`{projectRoot}/dist/**`, cache in `.nx/`). If builds seem stale, run `pnpm build` from root to let Nx decide what to rebuild, or add `--skip-nx-cache`. The app's Vite dev server reads the packages from their `dist/`, so rebuild after editing a package.
 - **Shameful hoisting is enabled** in pnpm — shared deps may hoist unexpectedly; prefer explicit imports from the package that owns the type.
 - The app targets **ESNext** — no need for legacy polyfills except where explicitly noted in `vite.config.ts`.
 
