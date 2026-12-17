@@ -9,34 +9,35 @@ import { get, set } from 'better-write-client-storage'
 import type { ClientStorageOptions } from 'better-write-types'
 import { useGamification } from './gamification'
 
-/** what each tier (I, II and III) asks for */
+/** what each tier (I to V) asks for */
 export const ACHIEVEMENTS = {
-  projects: [3, 5, 10],
-  words: [1000, 10000, 50000],
-  paragraphs: [100, 500, 2000],
-  chapters: [5, 15, 40],
-  images: [2, 10, 50],
-  annotations: [3, 10, 30],
-  /** different days with something written */
-  days: [3, 7, 30],
+  projects: [3, 5, 10, 25, 50],
+  /** a novel has around 80 to 100 thousand words */
+  words: [1000, 10000, 50000, 100000, 250000],
+  paragraphs: [100, 500, 2000, 5000, 10000],
+  chapters: [5, 15, 40, 80, 150],
+  images: [2, 10, 50, 100, 250],
+  annotations: [3, 10, 30, 75, 150],
+  /** different days with something written: up to a year */
+  days: [3, 7, 30, 100, 365],
   /** documents generated */
-  exports: [1, 10, 50],
+  exports: [1, 10, 50, 100, 250],
 } as const
 
 export type AchievementKey = keyof typeof ACHIEVEMENTS
 export type AchievementTotals = Record<AchievementKey, number>
 
 /** XP of each tier */
-export const TIER_XP = [50, 150, 400] as const
+export const TIER_XP = [50, 150, 400, 1000, 2500] as const
 
-export const TIER_LABELS = ['I', 'II', 'III'] as const
+export const TIER_LABELS = ['I', 'II', 'III', 'IV', 'V'] as const
 
 export const ACHIEVEMENT_KEYS = Object.keys(ACHIEVEMENTS) as AchievementKey[]
 
 export interface AchievementTier {
   id: string
   key: AchievementKey
-  /** 0, 1 or 2 */
+  /** 0 (I) to 4 (V) */
   tier: number
   goal: number
   xp: number
@@ -154,11 +155,13 @@ export const useAchievements = () => {
       changed = true
     }
 
-    if (!changed) return
-
+    // also checked without changes: totals may already pass tiers created
+    // after they were reached
     const unlocked = ACHIEVEMENT_TIERS.filter(
       ({ id, key, goal }) => !state.unlocked[id] && state.totals[key] >= goal,
     )
+
+    if (!changed && !unlocked.length) return
 
     unlocked.forEach(({ id }) => {
       state.unlocked[id] = now.getTime()

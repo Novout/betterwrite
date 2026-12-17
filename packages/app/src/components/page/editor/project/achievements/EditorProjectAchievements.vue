@@ -53,11 +53,11 @@
             }}
           </p>
         </div>
-        <div class="flex justify-around">
+        <div class="flex flex-wrap justify-around gap-x-1 gap-y-3">
           <div
             v-for="tier in item.tiers"
             :key="tier.id"
-            class="flex flex-col items-center gap-2"
+            class="flex flex-col items-center gap-2 min-w-12"
           >
             <EditorAchievementBadge :item="tier" />
             <p class="text-xs">

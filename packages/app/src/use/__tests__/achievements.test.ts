@@ -6,6 +6,7 @@ import ptBR from '../../../../languages/src/pt-BR'
 import {
   ACHIEVEMENT_KEYS,
   ACHIEVEMENT_TIERS,
+  TIER_LABELS,
   TIER_XP,
   __resetAchievements,
   achievementsKey,
@@ -103,7 +104,60 @@ describe('achievements', () => {
     expect(days()).toMatchObject({ total: 3, goal: 7, completed: false })
 
     await update({ reached: { days: 40 } })
-    expect(days()).toMatchObject({ goal: 30, completed: true, percent: 100 })
+    expect(days()).toMatchObject({ total: 40, goal: 100, completed: false })
+
+    await update({ reached: { days: 400 } })
+    expect(days()).toMatchObject({ goal: 365, completed: true, percent: 100 })
+  })
+
+  it('has five tiers, with more XP for each one', () => {
+    ACHIEVEMENT_KEYS.forEach((key) => {
+      const tiers = ACHIEVEMENT_TIERS.filter((tier) => tier.key === key)
+
+      expect(tiers.map(({ id }) => id)).toEqual(
+        [1, 2, 3, 4, 5].map((tier) => `${key}-${tier}`),
+      )
+    })
+
+    expect(TIER_LABELS).toHaveLength(TIER_XP.length)
+    TIER_XP.forEach((xp, tier) => {
+      if (tier) expect(xp).toBeGreaterThan(TIER_XP[tier - 1])
+    })
+  })
+
+  it('unlocks tiers IV and V', async () => {
+    const { unlocked, update } = useAchievements()
+
+    await update({ reached: { words: 250000 } })
+
+    expect(unlocked.value.map(({ id }) => id)).toEqual([
+      'words-5',
+      'words-4',
+      'words-3',
+      'words-2',
+      'words-1',
+    ])
+    expect(useGamification().state.xp).toBe(
+      TIER_XP.reduce((sum, xp) => sum + xp, 0),
+    )
+  })
+
+  it('unlocks new tiers already passed by the stored totals', async () => {
+    // progress saved when there were only three tiers
+    localStorage.setItem(
+      achievementsKey(),
+      JSON.stringify({
+        totals: { chapters: 90 },
+        unlocked: { 'chapters-1': 1, 'chapters-2': 1, 'chapters-3': 1 },
+        day: '',
+      }),
+    )
+
+    const { state, update } = useAchievements()
+    await update({ reached: { chapters: 10 } })
+
+    expect(state.last.map(({ id }) => id)).toEqual(['chapters-4'])
+    expect(useGamification().state.xp).toBe(TIER_XP[3])
   })
 
   it('has increasing goals and a text in every language', () => {
