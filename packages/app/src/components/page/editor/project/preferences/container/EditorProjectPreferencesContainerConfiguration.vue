@@ -16,14 +16,7 @@
           class="flex gap-2 items-center pl-2 cursor-pointer py-1 w-full"
           @click.prevent.stop="onClickLanguage(language)"
         >
-          <IconFlagBrazil
-            v-if="language === 'Português do Brasil'"
-            class="w-7 h-7"
-          />
-          <IconFlagUnitedStates
-            v-else-if="language === 'English'"
-            class="w-7 h-7"
-          />
+          <component :is="flags[language]" class="w-7 h-7" />
           <p class="truncate">{{ language }}</p>
         </div>
       </div>
@@ -353,6 +346,16 @@
   import { useConsent } from '@/use/consent'
   import { useProjectStore } from '@/store/project'
   import { LanguageRaw } from 'better-write-types'
+  import type { Component } from 'vue'
+  import IconFlagBrazil from '@/components/icons/IconFlagBrazil.vue'
+  import IconFlagUnitedStates from '@/components/icons/IconFlagUnitedStates.vue'
+  import IconFlagFrance from '@/components/icons/IconFlagFrance.vue'
+
+  const flags: Record<LanguageRaw, Component> = {
+    'Português do Brasil': IconFlagBrazil,
+    English: IconFlagUnitedStates,
+    Français: IconFlagFrance,
+  }
 
   const EDITOR = useEditorStore()
   const consent = useConsent()

@@ -9,17 +9,11 @@ export const useLanguageInitializer = () => {
   const init = () => {
     const { locale } = useI18n()
 
-    let iso = 'pt-BR'
-
-    switch (nav.language.value) {
-      case 'pt-BR':
-      case 'en-US':
-        iso = nav.language.value
-        break
-      default:
-        iso = 'pt-BR'
-        break
-    }
+    // by the language only: fr-CA and fr-BE also open in French
+    const iso =
+      { pt: 'pt-BR', en: 'en-US', fr: 'fr-FR' }[
+        (nav.language.value ?? '').split('-')[0].toLowerCase()
+      ] ?? 'pt-BR'
 
     const lang = localStorage.getItem('lang') || utils.language().isoToCode(iso)
 

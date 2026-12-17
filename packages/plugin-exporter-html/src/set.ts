@@ -21,7 +21,10 @@ export const PluginHtmlSet = (
         const html = htmlContent(stores.PROJECT, {
           purge: hooks.substitution.purge,
           isFixedRaw: hooks.entity.utils().isFixedRaw,
-          lang: hooks.i18n.locale.value === 'en' ? 'en' : 'pt-BR',
+          lang:
+            ({ en: 'en', fr: 'fr' } as Record<string, string>)[
+              hooks.i18n.locale.value
+            ] ?? 'pt-BR',
         })
 
         saveAs(

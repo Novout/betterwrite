@@ -62,6 +62,7 @@
 <script setup lang="ts">
   import { onMounted, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import { VueI18nLocales } from 'better-write-languages'
   import { useProjectStore } from '@/store/project'
   import {
     useLocalStorage,
@@ -91,7 +92,12 @@
 
   const date = (iso: string) => {
     try {
-      return new Intl.DateTimeFormat(locale.value, {
+      // the app codes (br, en, fr) are not BCP 47: br would be Breton
+      const lang =
+        VueI18nLocales.find(({ code }) => code === locale.value)?.iso ??
+        locale.value
+
+      return new Intl.DateTimeFormat(lang, {
         dateStyle: 'short',
         timeStyle: 'short',
       }).format(new Date(iso))

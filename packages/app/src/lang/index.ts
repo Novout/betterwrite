@@ -1,5 +1,5 @@
 import { createI18n } from 'vue-i18n'
-import { ptBR, enUS, VueI18nLocales } from 'better-write-languages'
+import { ptBR, enUS, frFR, VueI18nLocales } from 'better-write-languages'
 
 export default createI18n({
   legacy: false,
@@ -9,5 +9,6 @@ export default createI18n({
   messages: {
     br: ptBR.default,
     en: enUS.default,
+    fr: frFR.default,
   },
 })

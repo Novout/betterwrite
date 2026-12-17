@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import enUS from '../../../../languages/src/en-US'
 import ptBR from '../../../../languages/src/pt-BR'
+import frFR from '../../../../languages/src/fr-FR'
 import {
   ACHIEVEMENT_KEYS,
   ACHIEVEMENT_TIERS,
@@ -169,7 +170,7 @@ describe('achievements', () => {
         )
     })
 
-    for (const language of [ptBR, enUS])
+    for (const language of [ptBR, enUS, frFR])
       expect(Object.keys(language.editor.achievements.items)).toEqual(
         ACHIEVEMENT_KEYS,
       )
