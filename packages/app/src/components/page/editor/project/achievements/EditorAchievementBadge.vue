@@ -3,10 +3,16 @@
     role="img"
     :title="label"
     :aria-label="label"
-    class="relative flex flex-shrink-0 items-center justify-center w-11 h-11 rounded-full border-2 border-theme-text-1 bg-theme-background-1 wb-text"
-    :class="props.item.unlockedAt ? '' : 'border-dashed opacity-40'"
+    class="relative flex flex-shrink-0 items-center justify-center w-11 h-11 wb-text"
+    :class="props.item.unlockedAt ? '' : 'opacity-40'"
   >
-    <component :is="icons[props.item.key]" class="w-6 h-6" />
+    <component
+      :is="frames[props.item.tier]"
+      aria-hidden="true"
+      class="absolute inset-0 w-full h-full text-theme-text-1 fill-theme-background-1"
+      :class="props.item.unlockedAt ? '' : '[stroke-dasharray:4_3]'"
+    />
+    <component :is="icons[props.item.key]" class="relative w-6 h-6" />
     <span
       class="absolute -bottom-1.5 rounded-full px-1.5 font-poppins font-bold text-2xs leading-4 bg-theme-text-1 text-theme-background-1"
     >
@@ -32,6 +38,11 @@
   import IconParagraph from '@/components/icons/IconParagraph.vue'
   import IconTimeline from '@/components/icons/IconTimeline.vue'
   import IconWriteStylus from '@/components/icons/IconWriteStylus.vue'
+  import IconBadgeTierOne from '@/components/icons/IconBadgeTierOne.vue'
+  import IconBadgeTierTwo from '@/components/icons/IconBadgeTierTwo.vue'
+  import IconBadgeTierThree from '@/components/icons/IconBadgeTierThree.vue'
+  import IconBadgeTierFour from '@/components/icons/IconBadgeTierFour.vue'
+  import IconBadgeTierFive from '@/components/icons/IconBadgeTierFive.vue'
 
   const props = defineProps<{
     item: AchievementTier & { unlockedAt: number }
@@ -49,6 +60,15 @@
     days: IconTimeline,
     exports: IconExport,
   }
+
+  /** a frame for each tier (I to V), more elaborate as the tier goes up */
+  const frames: Component[] = [
+    IconBadgeTierOne,
+    IconBadgeTierTwo,
+    IconBadgeTierThree,
+    IconBadgeTierFour,
+    IconBadgeTierFive,
+  ]
 
   const label = computed(() => {
     const { key, tier, goal, unlockedAt } = props.item
