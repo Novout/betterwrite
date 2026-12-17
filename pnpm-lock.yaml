@@ -504,6 +504,15 @@ importers:
       better-write-types:
         specifier: ^1.4.2
         version: link:../types
+      destr:
+        specifier: 2.0.5
+        version: 2.0.5
+      idb-keyval:
+        specifier: 6.3.0
+        version: 6.3.0
+      lz-string:
+        specifier: 1.5.0
+        version: 1.5.0
 
   packages/color-converter:
     dependencies:

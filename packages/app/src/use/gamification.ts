@@ -220,7 +220,7 @@ export const useGamification = () => {
       gamificationKey(),
       { xp: state.xp, savedAt: state.savedAt },
       options,
-    )
+    ).catch(() => {})
   }
 
   /** the user saved the project (autosave gives nothing) */

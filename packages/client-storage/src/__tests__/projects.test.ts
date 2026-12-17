@@ -1,6 +1,6 @@
 // in-memory IndexedDB (happy-dom has none); must load before idb-keyval
 import 'fake-indexeddb/auto'
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { clear } from 'idb-keyval'
 import { createProjectsStorage } from '../projects'
 import { set, get } from '../index'
@@ -95,6 +95,32 @@ describe.each<ClientStorageSchema>(['indexeddb', 'local-storage'])(
 
         expect(await store.list()).toEqual([])
         expect(await store.load('a')).toBeUndefined()
+      })
+
+      it('lists again a saved project missing from the index', async () => {
+        const store = create()
+
+        await store.save('a', project('Book A', 'a'), { name: 'Book A' })
+        await store.save('b', project('Book B', 'b'), { name: 'Book B' })
+
+        // index rewritten without "b" (lost index, interrupted save...)
+        await set(`${LEGACY}:projects:index`, [], options())
+
+        const list = await create().list()
+
+        expect(list.map(({ id }) => id).sort()).toEqual(['a', 'b'])
+        expect(list.find(({ id }) => id === 'b')?.name).toBe('Book B')
+        expect((await create().load<any>('b'))?.project.nameRaw).toBe('Book B')
+      })
+
+      it('does not list again a removed project', async () => {
+        const store = create()
+
+        await store.save('a', project('A', 'a'), { name: 'A' })
+        await store.save('b', project('B', 'b'), { name: 'B' })
+        await store.remove('b')
+
+        expect((await create().list()).map(({ id }) => id)).toEqual(['a'])
       })
 
       it('migrates the legacy single-project key once, without data loss', async () => {
@@ -267,3 +293,42 @@ describe.each<ClientStorageSchema>(['indexeddb', 'local-storage'])(
     })
   },
 )
+
+describe('set', () => {
+  beforeEach(async () => {
+    localStorage.clear()
+    await clear()
+  })
+
+  const local: ClientStorageOptions = {
+    schema: 'local-storage',
+    compress: true,
+  }
+  const indexed: ClientStorageOptions = { schema: 'indexeddb', compress: true }
+
+  it('moves a value between the storages', async () => {
+    await set('k', { v: 1 }, local)
+    await set('k', { v: 2 }, indexed)
+
+    expect(localStorage.getItem('k')).toBeNull()
+    expect(await get('k', local)).toEqual({ v: 2 })
+
+    await set('k', { v: 3 }, local)
+
+    expect(await get('k', indexed)).toEqual({ v: 3 })
+  })
+
+  it('keeps the IndexedDB copy when localStorage refuses the value', async () => {
+    await set('k', { v: 'saved' }, indexed)
+
+    const quota = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+
+    await expect(set('k', { v: 'new' }, local)).rejects.toThrow()
+
+    quota.mockRestore()
+
+    expect(await get('k', indexed)).toEqual({ v: 'saved' })
+  })
+})

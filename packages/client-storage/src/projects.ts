@@ -1,13 +1,14 @@
 import type { ClientStorageOptions, Maybe } from 'better-write-types'
 import lz from 'lz-string'
-import { get, set, exclude } from './index'
+import { get, set, exclude, keys } from './index'
 
 /**
  * Registry of multiple projects saved locally.
  *
  * Keys (all under `prefix`):
  *   `${prefix}:index`          → StoredProjectMeta[] (small, used for listing)
- *   `${prefix}:project:${id}`  → full project data
+ *   `${prefix}:project:${id}`  → full project data (listed even when its
+ *                                index entry is lost, see `recoverOrphans`)
  *   `${prefix}:active`         → id of the last opened/saved project
  *   `${prefix}:snapshot:${id}` → emergency copy written on page close
  *                                (always localStorage, see `saveSnapshot`)
@@ -71,7 +72,8 @@ export function createProjectsStorage({
 }: ProjectsStorageOptions) {
   const indexKey = `${prefix}:index`
   const activeKey = `${prefix}:active`
-  const projectKey = (id: string) => `${prefix}:project:${id}`
+  const projectPrefix = `${prefix}:project:`
+  const projectKey = (id: string) => projectPrefix + id
   const snapshotPrefix = `${prefix}:snapshot:`
 
   const readIndex = async (): Promise<StoredProjectMeta[]> => {
@@ -134,7 +136,7 @@ export function createProjectsStorage({
       }
 
       // only removed after the copy above succeeded
-      exclude(legacyKey)
+      await exclude(legacyKey)
     } catch {
       // the legacy key stays untouched and is retried next call
     }
@@ -182,6 +184,48 @@ export function createProjectsStorage({
     }
   }
 
+  /**
+   * Saved projects that are missing from the index (e.g. the index was lost
+   * or written by an interrupted save) would be invisible: they are listed
+   * again. A removed project has no data left, so it can't come back.
+   */
+  const recoverOrphans = async () => {
+    const known = new Set((await readIndex()).map(({ id }) => id))
+
+    const ids = (await keys())
+      .filter((key) => key.startsWith(projectPrefix))
+      .map((key) => key.slice(projectPrefix.length))
+      .filter((id) => !known.has(id))
+
+    if (!ids.length) return
+
+    const found: StoredProjectMeta[] = []
+
+    for (const id of ids) {
+      const data = await get<any>(projectKey(id), options())
+      if (!data) continue
+
+      const date = now()
+
+      found.push({
+        id,
+        ...(legacyMeta?.(data) ?? { name: 'Project' }),
+        createdAt: date,
+        updatedAt: date,
+      })
+    }
+
+    if (!found.length) return
+
+    // read again: a save may have finished while the projects were read
+    const index = await readIndex()
+
+    await writeIndex([
+      ...index,
+      ...found.filter(({ id }) => !index.some((p) => p.id === id)),
+    ])
+  }
+
   // deduplicates concurrent calls across instances; later calls re-check,
   // which is a couple of cheap reads once there is nothing left to do
   const once = (key: string, task: () => Promise<void>) => {
@@ -207,6 +251,7 @@ export function createProjectsStorage({
   const prepare = async () => {
     await runMigration()
     await once(`${prefix}:recover`, recoverSnapshots)
+    await once(`${prefix}:orphans`, recoverOrphans)
   }
 
   /**
@@ -267,11 +312,14 @@ export function createProjectsStorage({
     // a pending emergency copy must not bring the project back
     if (hasLocalStorage()) localStorage.removeItem(snapshotPrefix + id)
 
+    // data first: if it can't be removed, the project is listed again
+    await exclude(projectKey(id))
+
     const index = await readIndex()
     await writeIndex(index.filter((p) => p.id !== id))
-    exclude(projectKey(id))
 
-    if ((await get<string>(activeKey, options())) === id) exclude(activeKey)
+    if ((await get<string>(activeKey, options())) === id)
+      await exclude(activeKey)
   }
 
   const getActive = async (): Promise<Maybe<string>> => {

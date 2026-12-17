@@ -79,7 +79,8 @@ export const useConsent = () => {
     state.record = record
     state.reviewing = false
 
-    await set(key(), record, options)
+    // the choice still applies to this visit when it can't be stored
+    await set(key(), record, options).catch(() => {})
   }
 
   /** Preferences → "Privacy and ads" */

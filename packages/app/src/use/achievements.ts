@@ -164,12 +164,13 @@ export const useAchievements = () => {
       state.unlocked[id] = now.getTime()
     })
 
-    // before the XP: an emblem must never be paid twice
+    // before the XP: an emblem must never be paid twice (best effort: the
+    // progress stays in memory if the browser refuses to store it)
     await set(
       achievementsKey(),
       { totals: state.totals, unlocked: state.unlocked, day: state.day },
       options,
-    )
+    ).catch(() => {})
 
     if (!unlocked.length) return
 
