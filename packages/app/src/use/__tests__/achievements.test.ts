@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import enUS from '../../../../languages/src/en-US'
 import ptBR from '../../../../languages/src/pt-BR'
 import frFR from '../../../../languages/src/fr-FR'
+import deDE from '../../../../languages/src/de-DE'
 import {
   ACHIEVEMENT_KEYS,
   ACHIEVEMENT_TIERS,
@@ -170,7 +171,7 @@ describe('achievements', () => {
         )
     })
 
-    for (const language of [ptBR, enUS, frFR])
+    for (const language of [ptBR, enUS, frFR, deDE])
       expect(Object.keys(language.editor.achievements.items)).toEqual(
         ACHIEVEMENT_KEYS,
       )

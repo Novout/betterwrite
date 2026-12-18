@@ -2,6 +2,7 @@ import { LanguageRaw, LanguageI18N } from 'better-write-types'
 export * as enUS from './en-US'
 export * as ptBR from './pt-BR'
 export * as frFR from './fr-FR'
+export * as deDE from './de-DE'
 
 /** every language of the app: code used by vue-i18n, ISO and display name */
 const LANGUAGES: {
@@ -20,6 +21,7 @@ const LANGUAGES: {
   },
   { raw: 'English', name: 'English', code: 'en', iso: 'en-US', og: 'en_US' },
   { raw: 'Français', name: 'Français', code: 'fr', iso: 'fr-FR', og: 'fr_FR' },
+  { raw: 'Deutsch', name: 'Deutsch', code: 'de', iso: 'de-DE', og: 'de_DE' },
 ]
 
 export const VueI18nLocales = LANGUAGES.map(({ name, code, iso }) => ({

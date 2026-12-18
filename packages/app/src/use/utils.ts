@@ -307,6 +307,7 @@ export const useUtils = () => {
           'pt-BR': 'br',
           'en-US': 'en',
           'fr-FR': 'fr',
+          'de-DE': 'de',
         }[iso] || 'en'
       )
     }
@@ -317,6 +318,7 @@ export const useUtils = () => {
           en: 'en-US',
           br: 'pt-BR',
           fr: 'fr-FR',
+          de: 'de-DE',
         }[code] || 'en-US'
       )
     }

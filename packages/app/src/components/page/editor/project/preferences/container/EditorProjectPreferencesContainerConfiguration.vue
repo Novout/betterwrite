@@ -350,11 +350,13 @@
   import IconFlagBrazil from '@/components/icons/IconFlagBrazil.vue'
   import IconFlagUnitedStates from '@/components/icons/IconFlagUnitedStates.vue'
   import IconFlagFrance from '@/components/icons/IconFlagFrance.vue'
+  import IconFlagGermany from '@/components/icons/IconFlagGermany.vue'
 
   const flags: Record<LanguageRaw, Component> = {
     'Português do Brasil': IconFlagBrazil,
     English: IconFlagUnitedStates,
     Français: IconFlagFrance,
+    Deutsch: IconFlagGermany,
   }
 
   const EDITOR = useEditorStore()

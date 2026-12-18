@@ -11,7 +11,7 @@ export const useLanguageInitializer = () => {
 
     // by the language only: fr-CA and fr-BE also open in French
     const iso =
-      { pt: 'pt-BR', en: 'en-US', fr: 'fr-FR' }[
+      { pt: 'pt-BR', en: 'en-US', fr: 'fr-FR', de: 'de-DE' }[
         (nav.language.value ?? '').split('-')[0].toLowerCase()
       ] ?? 'pt-BR'
 

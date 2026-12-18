@@ -22,7 +22,7 @@ export const PluginHtmlSet = (
           purge: hooks.substitution.purge,
           isFixedRaw: hooks.entity.utils().isFixedRaw,
           lang:
-            ({ en: 'en', fr: 'fr' } as Record<string, string>)[
+            ({ en: 'en', fr: 'fr', de: 'de' } as Record<string, string>)[
               hooks.i18n.locale.value
             ] ?? 'pt-BR',
         })

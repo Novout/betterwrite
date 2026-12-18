@@ -130,7 +130,7 @@ export const PluginEpubSet = (
         publisher: escapeText(producer) || 'betterwrite.io',
         tocTitle: hooks.i18n.t('editor.pdf.base.summary.title'),
         lang:
-          ({ en: 'en', fr: 'fr' } as Record<string, string>)[
+          ({ en: 'en', fr: 'fr', de: 'de' } as Record<string, string>)[
             hooks.i18n.locale.value
           ] ?? 'pt-BR',
         fonts: [],

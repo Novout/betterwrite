@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import ptBR from '../pt-BR'
 import frFR from '../fr-FR'
+import deDE from '../de-DE'
 import {
   LanguagesRaw,
   VueI18nAllISO,
@@ -35,40 +36,40 @@ describe('languages', () => {
   // pt-BR is the fallback and the most complete language
   const base = flatten(ptBR)
 
-  it.each([['fr-FR', frFR]])(
-    '%s has the same keys and placeholders as pt-BR',
-    (_, language) => {
-      const messages = flatten(language)
+  it.each([
+    ['fr-FR', frFR],
+    ['de-DE', deDE],
+  ])('%s has the same keys and placeholders as pt-BR', (_, language) => {
+    const messages = flatten(language)
 
-      expect(Object.keys(messages).sort()).toEqual(Object.keys(base).sort())
+    expect(Object.keys(messages).sort()).toEqual(Object.keys(base).sort())
 
-      for (const key of Object.keys(base))
-        expect(signature(messages[key]), key).toEqual(signature(base[key]))
-    },
-  )
+    for (const key of Object.keys(base))
+      expect(signature(messages[key]), key).toEqual(signature(base[key]))
+  })
 
-  it('lists French in every list', () => {
-    expect(LanguagesRaw).toContain('Français')
-    expect(VueI18nAllISO).toContain('fr-FR')
-    expect(VueI18nLocales).toContainEqual({
-      name: 'Français',
-      code: 'fr',
-      iso: 'fr-FR',
-    })
+  it.each([
+    ['Français', 'fr', 'fr-FR', 'fr_FR'],
+    ['Deutsch', 'de', 'de-DE', 'de_DE'],
+  ] as const)('lists and switches to %s', async (raw, code, iso, og) => {
+    expect(LanguagesRaw).toContain(raw)
+    expect(VueI18nAllISO).toContain(iso)
+    expect(VueI18nLocales).toContainEqual({ name: raw, code, iso })
     expect(VueI18nSEO).toContainEqual({
       property: 'og:locale:alternate',
-      content: 'fr_FR',
-      key: 'fr',
+      content: og,
+      key: code,
     })
+
+    expect(localeToRaw(raw)).toBe(code)
+    expect(await onSwitchLanguage(raw)).toBe(code)
+    expect(localStorage.getItem('lang')).toBe(code)
+    expect(document.documentElement.lang).toBe(iso)
+  })
+
+  it('has a single main og:locale', () => {
     expect(VueI18nSEO.filter((m) => m.property === 'og:locale')).toEqual([
       { property: 'og:locale', content: 'en_US', key: 'en' },
     ])
-  })
-
-  it('switches to French', async () => {
-    expect(localeToRaw('Français')).toBe('fr')
-    expect(await onSwitchLanguage('Français')).toBe('fr')
-    expect(localStorage.getItem('lang')).toBe('fr')
-    expect(document.documentElement.lang).toBe('fr-FR')
   })
 })
