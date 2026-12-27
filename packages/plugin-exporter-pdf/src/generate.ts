@@ -35,6 +35,7 @@ export const PluginPDFSet = (
   }
 
   const pdfmake = usePDF()
+  type DocumentDefinition = Parameters<typeof pdfmake.createPdf>[0]
   const fonts = createFonts(stores, hooks, pdfmake)
 
   let generating = false
@@ -880,11 +881,14 @@ export const PluginPDFSet = (
       }
     }
 
+    /** what pdfmake gives to footer, header and background */
+    type PageSize = { width: number; height: number }
+
     const footer = () => {
       const text = (
         currentPage: number,
         pageCount: number,
-        pageSize: number,
+        pageSize: PageSize,
       ) => {
         return currentPage >= stores.PDF.styles.base.footer.start
           ? transform().footerStyle(stores.PDF.styles.base.footer.textType) ===
@@ -897,7 +901,7 @@ export const PluginPDFSet = (
       const alignment = (
         currentPage: number,
         pageCount: number,
-        pageSize: number,
+        pageSize: PageSize,
       ): any => {
         if (
           transform().alignment(stores.PDF.styles.base.footer.alignment) ===
@@ -935,7 +939,7 @@ export const PluginPDFSet = (
       const text = (
         currentPage: number,
         pageCount: number,
-        pageSize: number,
+        pageSize: PageSize,
       ) => {
         return currentPage >= stores.PDF.styles.base.header.start
           ? stores.PDF.styles.base.header.content
@@ -945,7 +949,7 @@ export const PluginPDFSet = (
       const alignment = (
         currentPage: number,
         pageCount: number,
-        pageSize: number,
+        pageSize: PageSize,
       ): any => {
         if (
           transform().alignment(stores.PDF.styles.base.header.alignment) ===
@@ -987,7 +991,7 @@ export const PluginPDFSet = (
     const watermark = (
       mark: Watermark | null,
       currentPage: number,
-      pageSize: { width: number; height: number },
+      pageSize: PageSize,
     ) => {
       if (!mark || !lastPage || currentPage !== lastPage) return []
 
@@ -1034,10 +1038,7 @@ export const PluginPDFSet = (
       const { theme } = getPDFUtils()
 
       return {
-        background: function (
-          currentPage: number,
-          pageSize: { width: number; height: number },
-        ) {
+        background: function (currentPage: number, pageSize: PageSize) {
           const base = pageBackground(currentPage)
           const logo = watermark(mark, currentPage, pageSize)
 
@@ -1049,7 +1050,7 @@ export const PluginPDFSet = (
           ? function (
               currentPage: number,
               pageCount: number,
-              pageSize: number,
+              pageSize: PageSize,
             ) {
               const defColor = utils().getColor(
                 isTheme.value
@@ -1075,7 +1076,11 @@ export const PluginPDFSet = (
             }
           : undefined,
         header: stores.PDF.styles.switcher.header
-          ? function (currentPage: number, pageCount: number, pageSize: any) {
+          ? function (
+              currentPage: number,
+              pageCount: number,
+              pageSize: PageSize,
+            ) {
               const defColor = utils().getColor(
                 isTheme.value
                   ? theme.paragraph
@@ -1199,7 +1204,15 @@ export const PluginPDFSet = (
     const render = async (): Promise<Blob> => {
       brokenImages = 0
 
-      return pdfmake.createPdf(await doc(options, assets)).getBlob()
+      // the definition is built without pdfmake types (the plugin used to
+      // return `any`). E.g. `pageMargins` goes as { left, top, right, bottom }:
+      // pdfmake accepts it (it is its internal format), its types do not
+      const definition = (await doc(
+        options,
+        assets,
+      )) as unknown as DocumentDefinition
+
+      return pdfmake.createPdf(definition).getBlob()
     }
 
     await fonts.register(used)

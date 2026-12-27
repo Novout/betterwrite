@@ -29,3 +29,5 @@ permissions:
     skills: false
   "@unhead/vue":
     skills: false
+minimumReleaseAgeExclude:
+  - vue3-pdfmake@3.0.0

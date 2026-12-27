@@ -25,7 +25,7 @@
     "better-write-plugin-theme": "^1.4.2",
     "better-write-types": "^1.4.2",
     "file-saver": "2.0.5",
-    "pdfmake": "0.3.0-beta.18",
+    "pdfmake": "0.3.16",
     "vue-demi": "latest"
   },
   "peerDependencies": {

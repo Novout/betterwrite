@@ -81,7 +81,7 @@
     "vue-toastification": "2.0.0-rc.5",
     "vue-typical": "2.1.0",
     "vue3-emoji-picker": "2.1.0",
-    "vue3-pdfmake": "2.3.0",
+    "vue3-pdfmake": "3.0.0",
     "vuedraggable": "4.1.0",
     "xml-js": "1.6.11"
   },
