@@ -224,9 +224,12 @@ export default {
         inserts: {
           title: 'Insert Shortcuts',
           description:
-            'Set values ​​to be entered from the current caret position.',
+            'Set values to be entered from the current caret position.',
           key: 'Shortcut',
           value: 'Value',
+          duplicate: 'The shortcut Alt + {key} already exists.',
+          add: 'Add',
+          remove: 'Remove',
         },
       },
     },

@@ -10,9 +10,9 @@
     </h2>
     <div class="flex flex-col gap-2 w-full px-2">
       <EditorProjectInsertionsAdd />
-      <draggable :list="PROJECT.shortcuts.inserts" item-key="id">
-        <template #item="{ element, index }">
-          <EditorProjectInsertionsItem :key="index" :insert="element" />
+      <draggable :list="PROJECT.shortcuts.inserts" :item-key="keyOf">
+        <template #item="{ element }">
+          <EditorProjectInsertionsItem :insert="element" />
         </template>
       </draggable>
     </div>
@@ -22,8 +22,7 @@
 <script setup lang="ts">
   import { useAbsoluteStore } from '@/store/absolute'
   import { useProjectStore } from '@/store/project'
-  import { onClickOutside } from '@vueuse/core'
-  import { ref } from 'vue'
+  import { ProjectStateShortcutsInserts } from 'better-write-types'
   import { useI18n } from 'vue-i18n'
   import draggable from 'vuedraggable'
 
@@ -32,11 +31,16 @@
 
   const { t } = useI18n()
 
-  const rf = ref<HTMLElement | null>(null)
+  // inserts have no id: each one gets a stable key while the modal is open
+  // (the key letter can be edited, so it can not be used)
+  const keys = new WeakMap<ProjectStateShortcutsInserts, number>()
+  let next = 0
 
-  onClickOutside(rf as any, () => {
-    onClose()
-  })
+  const keyOf = (insert: ProjectStateShortcutsInserts) => {
+    if (!keys.has(insert)) keys.set(insert, next++)
+
+    return keys.get(insert)!
+  }
 
   const onClose = () => {
     ABSOLUTE.project.insertions = false

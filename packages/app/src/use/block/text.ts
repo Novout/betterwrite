@@ -12,11 +12,12 @@ import { useProject } from '../project'
 import { useRaw } from '../raw'
 import { useStorage } from '../storage/storage'
 import { useUtils } from '../utils'
-import { html } from '../raw'
 import { useProjectStore } from '@/store/project'
 import { useHistoryStore } from '@/store/history'
 import { Calls, usePlugin } from 'better-write-plugin-core'
 import { useFormat } from '../format'
+import { findInsert } from '../tools/inserts'
+import { insertTextAtCaret } from '../tools/insert-text'
 
 export const useBlockText = ({
   props,
@@ -60,10 +61,6 @@ export const useBlockText = ({
     }
 
     Calls.EditorEntityTextSaved(plugin)
-  }
-
-  const setData = (val: string) => {
-    input.value.innerHTML = val
   }
 
   /*
@@ -203,27 +200,23 @@ export const useBlockText = ({
     })
   }
 
-  const onDynamicInserts = (e: KeyboardEvent, offset: number) => {
-    const value = utils.text().defaultWhitespace(input.value.innerHTML)
+  /**
+   * `Alt + key` of the insertion shortcuts. The value goes in at the caret
+   * (replacing the selection) as text: it lands in the right place even after
+   * bold/italic and keeps the caret after it.
+   */
+  const onDynamicInserts = (e: KeyboardEvent) => {
+    const insert = findInsert(PROJECT.shortcuts?.inserts ?? [], e)
+    if (!insert) return false
 
-    PROJECT.shortcuts.inserts.forEach(({ key, value: insert }) => {
-      if (e.altKey && e.key.toLowerCase() === key.toLowerCase()) {
-        e.preventDefault()
-        e.stopPropagation()
+    e.preventDefault()
+    e.stopPropagation()
 
-        const sub = html().insert(value, offset, insert)
+    if (!insertTextAtCaret(input.value, insert.value)) return false
 
-        setData(sub)
+    isSalvageable.value = true
 
-        const _offset = insert.length + offset
-
-        emitter.emit('entity-text-focus', {
-          target: index.value,
-          position: 'offset',
-          positionOffset: _offset,
-        })
-      }
-    })
+    return true
   }
 
   const onCharactersHandler = () => {
@@ -236,10 +229,11 @@ export const useBlockText = ({
     const _input = input.value as HTMLDivElement
 
     const start = raw.v2().caret().start(_input)
-    const offset = utils.cursor().getCurrentCursorPosition(_input)
 
-    onDynamicInserts(e, offset)
+    const inserted = onDynamicInserts(e)
     onCharactersHandler()
+
+    if (inserted) return
 
     if (e.ctrlKey && e.shiftKey) {
       if (e.key === 'z' || e.key === 'Z') {
@@ -517,7 +511,8 @@ export const useBlockText = ({
     if (e.clipboardData) {
       e.preventDefault()
       const text = e.clipboardData.getData('text/plain')
-      window.document.execCommand('insertText', false, text)
+
+      if (insertTextAtCaret(input.value, text)) isSalvageable.value = true
     }
   }
 

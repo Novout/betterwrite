@@ -1,5 +1,5 @@
 <template>
-  <div class="flex items-center w-full gap-5 wb-text my-6 wb-text">
+  <div class="flex items-center w-full gap-5 wb-text my-6">
     <InputText
       v-model="state.key"
       class="p-2 shadow-lg bg-theme-background-2 rounded-xl tracking-wider placeholder-theme-text-1 w-full"
@@ -12,7 +12,11 @@
       :placeholder="t('editor.preferences.shortcuts.inserts.value')"
       @keyup.enter="add"
     />
-    <IconAdd class="w-18 h-18 wb-icon" @click.prevent.stop="add" />
+    <IconAdd
+      class="w-18 h-18 wb-icon"
+      :title="t('editor.preferences.shortcuts.inserts.add')"
+      @click.prevent.stop="add"
+    />
   </div>
 </template>
 
@@ -20,10 +24,13 @@
   import { reactive } from 'vue'
   import { useProjectStore } from '@/store/project'
   import { useI18n } from 'vue-i18n'
+  import { useToast } from 'vue-toastification'
+  import { captureKey, isKeyUsed, normalizeKey } from '@/use/tools/inserts'
 
   const PROJECT = useProjectStore()
 
   const { t } = useI18n()
+  const toast = useToast()
 
   const state = reactive({
     key: '',
@@ -31,21 +38,32 @@
   })
 
   const add = () => {
-    if (!state.key || !state.value) return
+    const key = normalizeKey(state.key)
 
-    PROJECT.shortcuts.inserts.unshift({
-      key: state.key,
-      value: state.value,
-    })
+    if (!key || !state.value) return
+
+    if (isKeyUsed(PROJECT.shortcuts.inserts, key)) {
+      toast.warning(
+        t('editor.preferences.shortcuts.inserts.duplicate', { key }),
+      )
+      return
+    }
+
+    PROJECT.shortcuts.inserts.unshift({ key, value: state.value })
 
     state.key = ''
     state.value = ''
   }
 
   const onInputKey = (e: KeyboardEvent) => {
+    const capture = captureKey(e)
+
+    if (capture.action === 'pass') return
+
     e.preventDefault()
     e.stopPropagation()
 
-    if (e.key) state.key = e.key
+    if (capture.action === 'clear') state.key = ''
+    if (capture.action === 'set') state.key = capture.key
   }
 </script>
