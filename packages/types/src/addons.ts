@@ -7,6 +7,8 @@ export interface AddonsCorrector {
 }
 
 export interface AddonsCorrectorOption {
+  /** rule applied by the corrector (see app/src/use/tools/corrector.ts) */
+  rule: string
   title: string
   description: string
   option: boolean

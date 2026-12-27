@@ -910,8 +910,9 @@ export default {
             'All paragraphs will have a period appended at the end of the second occurrence of dialog.',
         },
         resetEntityRaw: {
-          title: 'Clear the Items',
-          description: 'Remove the internal content of all typed items.',
+          title: 'Remove Formatting',
+          description:
+            'Removes bold, italics, underline and other styles from every paragraph, keeping the text.',
         },
       },
       statistics: {
@@ -1321,7 +1322,10 @@ export default {
       },
     },
     corrector: {
-      apply: 'Effects applied successfully!',
+      apply:
+        'Corrector applied to {count} item! | Corrector applied to {count} items!',
+      empty: 'Select at least one correction.',
+      none: 'Nothing to correct: the text already follows the selected corrections.',
     },
     image: {
       warningLimitFileSize: 'Not recommended to use images above {limit}MB!',

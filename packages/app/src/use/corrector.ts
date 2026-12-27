@@ -1,15 +1,17 @@
 import { useAddonsStore } from '@/store/addons'
 import { useContextStore } from '@/store/context'
+import { useProjectStore } from '@/store/project'
 import { useStorage } from './storage/storage'
-import { nextTick } from 'vue'
 import { useProject } from './project'
+import { useFormat } from './format'
 import { Entity } from 'better-write-types'
 import { useToast } from 'vue-toastification'
 import { useI18n } from 'vue-i18n'
-import { ASTUtils } from 'better-write-contenteditable-ast'
+import { type CorrectorRule, correct } from './tools/corrector'
 
 export const useCorrector = () => {
   const CONTEXT = useContextStore()
+  const PROJECT = useProjectStore()
   const ADDONS = useAddonsStore()
 
   const storage = useStorage()
@@ -17,81 +19,57 @@ export const useCorrector = () => {
   const toast = useToast()
   const { t } = useI18n()
 
-  const options = () => {
-    const removeStartWhitespace = () => {
-      if (ADDONS.corrector.options[0].option) {
-        project.utils().getParagraphEntities((entity: Entity) => {
-          entity.raw = entity.raw.trimStart()
-        })
-      }
+  const selected = () =>
+    ADDONS.corrector.options
+      .filter(({ option }) => option)
+      .map(({ rule }) => rule as CorrectorRule)
+
+  /** applies the rules to every chapter and returns how many items changed */
+  const run = (rules: CorrectorRule[]) => {
+    let changed = 0
+    const now = useFormat().actually('iso')
+
+    project.utils().getAllEntities((entity: Entity) => {
+      const raw = correct(entity.raw, rules, entity.type)
+
+      if (raw === entity.raw) return
+
+      entity.raw = raw
+      entity.updatedAt = now
+      changed++
+    })
+
+    return changed
+  }
+
+  const apply = async () => {
+    const rules = selected()
+
+    if (!rules.length) {
+      toast.warning(t('toast.corrector.empty'))
+      return
     }
 
-    const removeEndWhitespace = () => {
-      if (ADDONS.corrector.options[1].option) {
-        project.utils().getParagraphEntities((entity: Entity) => {
-          entity.raw = entity.raw.trimEnd()
-        })
+    try {
+      // the text being typed is only in the editor until now
+      await storage.normalize()
+
+      const changed = run(rules)
+
+      if (!changed) {
+        toast.info(t('toast.corrector.none'))
+        return
       }
-    }
 
-    const insertParagraphEndStop = () => {
-      if (ADDONS.corrector.options[2].option) {
-        project.utils().getParagraphEntities((entity: Entity) => {
-          const last = entity.raw.charAt(entity.raw.length - 1)
+      // reload the chapter on screen (not the first one) with the new text
+      const current = PROJECT.chapters.find(({ id }) => id === CONTEXT.id)
+      CONTEXT.load(current)
 
-          if (!last?.match(/^[.,;:`"'!?]/) && last && last !== ' ')
-            entity.raw += '.'
-        })
-      }
-    }
-
-    const removeExtraWhitespace = () => {
-      if (ADDONS.corrector.options[3].option) {
-        project.utils().getAllEntities((entity: Entity) => {
-          entity.raw = entity.raw.replace(/\s+/g, ' ').trim()
-        })
-      }
-    }
-
-    const resetEntityRaw = () => {
-      if (ADDONS.corrector.options[4].option) {
-        project.utils().getParagraphEntities((entity: Entity) => {
-          entity.raw =
-            ASTUtils.normalize(entity.raw, { type: 'inserts' }) || ' '
-        })
-      }
-    }
-
-    return {
-      removeStartWhitespace,
-      removeEndWhitespace,
-      insertParagraphEndStop,
-      removeExtraWhitespace,
-      resetEntityRaw,
+      toast.success(t('toast.corrector.apply', { count: changed }, changed))
+    } catch {
+      toast.error(t('toast.generics.error'))
     }
   }
 
-  const apply = () => {
-    storage
-      .normalize()
-      .then(async () => {
-        await nextTick
-
-        await options().removeStartWhitespace()
-        await options().removeEndWhitespace()
-        await options().insertParagraphEndStop()
-        await options().removeExtraWhitespace()
-        await options().resetEntityRaw()
-
-        CONTEXT.load()
-
-        toast.success(t('toast.corrector.apply'))
-      })
-      .finally(() => {})
-      .catch((e) => {
-        toast.error(t('toast.generics.error'))
-      })
-  }
-
-  return { options, apply }
+  return { apply, run }
 }

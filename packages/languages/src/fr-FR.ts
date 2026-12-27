@@ -919,8 +919,9 @@ export default {
             'Un point final sera ajouté à chaque paragraphe après la deuxième occurrence de dialogue.',
         },
         resetEntityRaw: {
-          title: 'Vider les éléments',
-          description: 'Supprime le contenu de tous les éléments saisissables.',
+          title: 'Supprimer la mise en forme',
+          description:
+            'Supprime le gras, l’italique, le soulignement et les autres styles de tous les paragraphes, en gardant le texte.',
         },
       },
       statistics: {
@@ -1333,7 +1334,10 @@ export default {
         'L’identifiant du chapitre est introuvable ! Vérifiez que le fichier chargé est valide !',
     },
     corrector: {
-      apply: 'Correcteur appliqué avec succès !',
+      apply:
+        'Correcteur appliqué à {count} élément ! | Correcteur appliqué à {count} éléments !',
+      empty: 'Sélectionnez au moins une correction.',
+      none: 'Rien à corriger : le texte respecte déjà les corrections sélectionnées.',
     },
     material: {
       number: {

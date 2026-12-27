@@ -918,8 +918,9 @@ export default {
             'Allen Absätzen wird am Ende des zweiten Dialogvorkommens ein Schlusspunkt hinzugefügt.',
         },
         resetEntityRaw: {
-          title: 'Elemente leeren',
-          description: 'Entfernt den Inhalt aller beschreibbaren Elemente.',
+          title: 'Formatierung entfernen',
+          description:
+            'Entfernt Fett, Kursiv, Unterstreichung und andere Stile aus allen Absätzen, der Text bleibt erhalten.',
         },
       },
       statistics: {
@@ -1330,7 +1331,10 @@ export default {
         'Die Kennung des Kapitels wurde nicht gefunden! Prüfe, ob die geladene Datei gültig ist!',
     },
     corrector: {
-      apply: 'Korrektur erfolgreich angewendet!',
+      apply:
+        'Korrektur auf {count} Element angewendet! | Korrektur auf {count} Elemente angewendet!',
+      empty: 'Wähle mindestens eine Korrektur aus.',
+      none: 'Nichts zu korrigieren: Der Text entspricht bereits den ausgewählten Korrekturen.',
     },
     material: {
       number: {

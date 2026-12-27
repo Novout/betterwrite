@@ -8,6 +8,7 @@ export const useAddonsStore = defineStore('addons', {
       corrector: {
         options: [
           {
+            rule: 'removeStartWhitespace',
             title: 'editor.addons.corrector.removeStartWhitespace.title',
             description:
               'editor.addons.corrector.removeStartWhitespace.description',
@@ -26,6 +27,7 @@ export const useAddonsStore = defineStore('addons', {
             },
           },
           {
+            rule: 'removeEndWhitespace',
             title: 'editor.addons.corrector.removeEndWhitespace.title',
             description:
               'editor.addons.corrector.removeEndWhitespace.description',
@@ -44,6 +46,7 @@ export const useAddonsStore = defineStore('addons', {
             },
           },
           {
+            rule: 'insertParagraphEndStop',
             title: 'editor.addons.corrector.insertParagraphEndStop.title',
             description:
               'editor.addons.corrector.insertParagraphEndStop.description',
@@ -58,6 +61,7 @@ export const useAddonsStore = defineStore('addons', {
             },
           },
           {
+            rule: 'removeExtraWhitespace',
             title: 'editor.addons.corrector.removeExtraWhitespace.title',
             description:
               'editor.addons.corrector.removeExtraWhitespace.description',
@@ -76,6 +80,7 @@ export const useAddonsStore = defineStore('addons', {
             },
           },
           {
+            rule: 'resetEntityRaw',
             title: 'editor.addons.corrector.resetEntityRaw.title',
             description: 'editor.addons.corrector.resetEntityRaw.description',
             option: false,
@@ -97,7 +102,7 @@ export const useAddonsStore = defineStore('addons', {
                 .correct()
                 .item(
                   'dictum',
-                )} at porttitor eu. Curabitur luctus sollicitudin suscipit ${useRaw()
+                )} at porttitor eu. Curabitur sollicitudin suscipit ${useRaw()
                 .v2()
                 .html()
                 .correct()

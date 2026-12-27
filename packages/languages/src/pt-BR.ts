@@ -916,9 +916,9 @@ export default {
             'Todos os parágrafos terão um ponto final acrescentado no final da segunda ocorrência de diálogo.',
         },
         resetEntityRaw: {
-          title: 'Limpar os Itens',
+          title: 'Remover Formatação',
           description:
-            'Remover o conteúdo interno de todos os itens digitáveis.',
+            'Remove negrito, itálico, sublinhado e outros estilos de todos os parágrafos, mantendo o texto.',
         },
       },
       statistics: {
@@ -1326,7 +1326,10 @@ export default {
         'O identificador do capítulo não foi encontrado! Verifique se o arquivo carregado é válido!',
     },
     corrector: {
-      apply: 'Corretor aplicado com sucesso!',
+      apply:
+        'Corretor aplicado em {count} item! | Corretor aplicado em {count} itens!',
+      empty: 'Selecione pelo menos uma correção.',
+      none: 'Nada para corrigir: o texto já está de acordo com as correções selecionadas.',
     },
     material: {
       number: {
