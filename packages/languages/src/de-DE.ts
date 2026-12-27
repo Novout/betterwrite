@@ -894,6 +894,9 @@ export default {
       },
       corrector: {
         convert: 'Umwandeln',
+        undo: 'Rückgängig',
+        undoDescription:
+          'Stellt den Text vor der letzten Korrektur wieder her. Danach bearbeitete Elemente bleiben erhalten.',
         removeStartWhitespace: {
           title: 'Leerzeichen am Anfang entfernen',
           description:
@@ -1335,6 +1338,10 @@ export default {
         'Korrektur auf {count} Element angewendet! | Korrektur auf {count} Elemente angewendet!',
       empty: 'Wähle mindestens eine Korrektur aus.',
       none: 'Nichts zu korrigieren: Der Text entspricht bereits den ausgewählten Korrekturen.',
+      undone:
+        'Korrektur in {count} Element rückgängig gemacht! | Korrektur in {count} Elementen rückgängig gemacht!',
+      undoNone:
+        'Nichts rückgängig zu machen: Die korrigierten Elemente wurden nach der Korrektur bearbeitet.',
     },
     material: {
       number: {

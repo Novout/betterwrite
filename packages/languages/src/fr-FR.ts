@@ -894,6 +894,9 @@ export default {
       },
       corrector: {
         convert: 'Convertir',
+        undo: 'Annuler',
+        undoDescription:
+          'Restaure le texte d’avant la dernière correction. Les éléments modifiés depuis sont conservés.',
         removeStartWhitespace: {
           title: 'Supprimer les espaces au début',
           description:
@@ -1338,6 +1341,10 @@ export default {
         'Correcteur appliqué à {count} élément ! | Correcteur appliqué à {count} éléments !',
       empty: 'Sélectionnez au moins une correction.',
       none: 'Rien à corriger : le texte respecte déjà les corrections sélectionnées.',
+      undone:
+        'Correction annulée pour {count} élément ! | Correction annulée pour {count} éléments !',
+      undoNone:
+        'Rien à annuler : les éléments corrigés ont été modifiés après la correction.',
     },
     material: {
       number: {

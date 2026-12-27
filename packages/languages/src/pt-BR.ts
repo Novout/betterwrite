@@ -890,6 +890,9 @@ export default {
       },
       corrector: {
         convert: 'Converter',
+        undo: 'Desfazer',
+        undoDescription:
+          'Restaura o texto de antes da última correção. Itens editados depois dela são mantidos.',
         removeStartWhitespace: {
           title: 'Remover Espaços do Início',
           description:
@@ -1330,6 +1333,10 @@ export default {
         'Corretor aplicado em {count} item! | Corretor aplicado em {count} itens!',
       empty: 'Selecione pelo menos uma correção.',
       none: 'Nada para corrigir: o texto já está de acordo com as correções selecionadas.',
+      undone:
+        'Correção desfeita em {count} item! | Correção desfeita em {count} itens!',
+      undoNone:
+        'Nada para desfazer: os itens corrigidos foram editados depois da correção.',
     },
     material: {
       number: {

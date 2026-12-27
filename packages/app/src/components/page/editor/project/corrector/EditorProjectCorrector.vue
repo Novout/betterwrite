@@ -79,7 +79,15 @@
               <p class="p-2 text-lg text-justify" v-html="set.html.after" />
             </div>
           </div>
-          <div class="flex justify-end mt-5">
+          <div class="flex justify-end gap-2 mt-5">
+            <button
+              v-if="convertor.canUndo.value"
+              class="rounded-full px-4 py-2 bg-theme-background-2 font-bold text-lg transition-all active:bg-theme-background-4"
+              :title="t('editor.addons.corrector.undoDescription')"
+              @click="convertor.undo"
+            >
+              {{ t('editor.addons.corrector.undo') }}
+            </button>
             <button
               class="rounded-full px-4 py-2 bg-theme-background-2 font-bold text-lg transition-all active:bg-theme-background-4"
               @click="convertor.apply"

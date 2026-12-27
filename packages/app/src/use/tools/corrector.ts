@@ -131,3 +131,79 @@ export const correct = (
       rules.includes(rule) &&
       (type === 'paragraph' || !PARAGRAPH_ONLY.includes(rule)),
   ).reduce((value, rule) => RULES[rule](value), raw)
+
+interface CorrectableEntity {
+  type: string
+  raw: string
+  updatedAt?: string
+}
+
+interface CorrectableChapter {
+  id: string
+  entities: CorrectableEntity[]
+}
+
+/** one corrected item, kept to undo the correction */
+export interface CorrectorChange {
+  chapter: string
+  entity: number
+  before: string
+  after: string
+}
+
+/**
+ * Applies the rules to the items accepted by `filter` and returns what
+ * changed (empty when nothing did).
+ */
+export const correctChapters = (
+  chapters: CorrectableChapter[],
+  rules: CorrectorRule[],
+  filter: (entity: CorrectableEntity) => boolean,
+  now: string,
+): CorrectorChange[] => {
+  const changes: CorrectorChange[] = []
+
+  chapters.forEach((chapter) => {
+    chapter.entities.forEach((entity, index) => {
+      if (!filter(entity)) return
+
+      const after = correct(entity.raw, rules, entity.type)
+      if (after === entity.raw) return
+
+      changes.push({
+        chapter: chapter.id,
+        entity: index,
+        before: entity.raw,
+        after,
+      })
+      entity.raw = after
+      entity.updatedAt = now
+    })
+  })
+
+  return changes
+}
+
+/**
+ * Restores the text before the correction. An item edited (or moved) after
+ * the correction no longer holds the corrected text and is kept as it is, so
+ * nothing typed later is lost. Returns how many items were restored.
+ */
+export const revertChanges = (
+  chapters: CorrectableChapter[],
+  changes: CorrectorChange[],
+  now: string,
+) => {
+  let restored = 0
+
+  changes.forEach(({ chapter, entity, before, after }) => {
+    const target = chapters.find(({ id }) => id === chapter)?.entities[entity]
+    if (!target || target.raw !== after) return
+
+    target.raw = before
+    target.updatedAt = now
+    restored++
+  })
+
+  return restored
+}

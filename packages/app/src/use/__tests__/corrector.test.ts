@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
   correct,
+  correctChapters,
   insertParagraphEndStop,
   removeEndWhitespace,
   removeExtraWhitespace,
   removeStartWhitespace,
   resetEntityRaw,
+  revertChanges,
 } from '../tools/corrector'
 
 describe('corrector', () => {
@@ -140,6 +142,93 @@ describe('corrector', () => {
           'heading-two',
         ),
       ).toBe('<b>Título</b>')
+    })
+  })
+
+  describe('undo', () => {
+    const chapters = () => [
+      {
+        id: 'c1',
+        entities: [
+          { type: 'paragraph', raw: 'Era uma vez' },
+          { type: 'image', raw: 'data:image' },
+          { type: 'paragraph', raw: 'Fim.' },
+        ],
+      },
+      { id: 'c2', entities: [{ type: 'paragraph', raw: 'Outro' }] },
+    ]
+    const notImage = (entity: { type: string }) => entity.type !== 'image'
+
+    it('records only the items that changed and skips filtered ones', () => {
+      const data = chapters()
+      const changes = correctChapters(
+        data,
+        ['insertParagraphEndStop'],
+        notImage,
+        'now',
+      )
+
+      expect(changes).toEqual([
+        {
+          chapter: 'c1',
+          entity: 0,
+          before: 'Era uma vez',
+          after: 'Era uma vez.',
+        },
+        { chapter: 'c2', entity: 0, before: 'Outro', after: 'Outro.' },
+      ])
+      expect(data[0].entities[0]).toMatchObject({
+        raw: 'Era uma vez.',
+        updatedAt: 'now',
+      })
+      expect(data[0].entities[1].raw).toBe('data:image')
+      expect(data[0].entities[2]).not.toHaveProperty('updatedAt')
+    })
+
+    it('restores the text from before the correction', () => {
+      const data = chapters()
+      const changes = correctChapters(
+        data,
+        ['insertParagraphEndStop'],
+        notImage,
+        'now',
+      )
+
+      expect(revertChanges(data, changes, 'later')).toBe(2)
+      expect(data.map((c) => c.entities.map((e) => e.raw))).toEqual([
+        ['Era uma vez', 'data:image', 'Fim.'],
+        ['Outro'],
+      ])
+    })
+
+    it('keeps items edited after the correction', () => {
+      const data = chapters()
+      const changes = correctChapters(
+        data,
+        ['insertParagraphEndStop'],
+        notImage,
+        'now',
+      )
+
+      data[1].entities[0].raw = 'Outro texto novo'
+      // a removed item shifts the next ones: the wrong one is not touched
+      data[0].entities.splice(0, 1)
+
+      expect(revertChanges(data, changes, 'later')).toBe(0)
+      expect(data[1].entities[0].raw).toBe('Outro texto novo')
+      expect(data[0].entities[0].raw).toBe('data:image')
+    })
+
+    it('ignores chapters that no longer exist', () => {
+      const data = chapters()
+      const changes = correctChapters(
+        data,
+        ['insertParagraphEndStop'],
+        notImage,
+        'now',
+      )
+
+      expect(revertChanges([data[1]], changes, 'later')).toBe(1)
     })
   })
 })

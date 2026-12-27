@@ -886,6 +886,9 @@ export default {
       },
       corrector: {
         convert: 'Convert',
+        undo: 'Undo',
+        undoDescription:
+          'Restores the text from before the last correction. Items edited after it are kept.',
         removeStartWhitespace: {
           title: 'Remove spaces at the beginning',
           description:
@@ -1326,6 +1329,10 @@ export default {
         'Corrector applied to {count} item! | Corrector applied to {count} items!',
       empty: 'Select at least one correction.',
       none: 'Nothing to correct: the text already follows the selected corrections.',
+      undone:
+        'Correction undone in {count} item! | Correction undone in {count} items!',
+      undoNone:
+        'Nothing to undo: the corrected items were edited after the correction.',
     },
     image: {
       warningLimitFileSize: 'Not recommended to use images above {limit}MB!',
