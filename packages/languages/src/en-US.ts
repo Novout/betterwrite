@@ -1038,6 +1038,11 @@ export default {
         nameCaseStrict: 'Strict',
         nameCaseDefault: 'Default',
         nameCaseAll: 'All',
+        nameCaseDescription: {
+          strict: 'Only the exact name, with the same upper and lower case.',
+          default: 'The whole name, in upper or lower case.',
+          all: 'The name anywhere, even inside other words.',
+        },
         color: 'Color',
         colorAlpha: 'Opacity',
         important: 'Important',

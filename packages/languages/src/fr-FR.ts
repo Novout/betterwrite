@@ -1048,6 +1048,11 @@ export default {
         nameCaseStrict: 'Strict',
         nameCaseDefault: 'Par défaut',
         nameCaseAll: 'Libre',
+        nameCaseDescription: {
+          strict: 'Uniquement le nom exact, en respectant la casse.',
+          default: 'Le nom entier, en majuscules ou en minuscules.',
+          all: 'Le nom n’importe où, même dans d’autres mots.',
+        },
         color: 'Couleur',
         colorAlpha: 'Opacité',
         important: 'Remplacer',

@@ -567,9 +567,6 @@ importers:
       better-write-color-converter:
         specifier: ^1.4.2
         version: link:../color-converter
-      better-write-contenteditable-ast:
-        specifier: ^1.4.2
-        version: link:../contenteditable-ast
       better-write-plugin-core:
         specifier: ^1.4.2
         version: link:../plugin-core

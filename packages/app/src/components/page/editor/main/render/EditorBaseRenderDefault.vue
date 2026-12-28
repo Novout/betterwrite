@@ -42,6 +42,8 @@
     ABSOLUTE.entity.menu = false
   })
 
+  characters.onWatcher()
+
   tryOnMounted(() => {
     if (EXTERNALS.switcher.close) {
       scroll.entity(EXTERNALS.switcher.entity, 'center')
@@ -56,7 +58,5 @@
 
       EXTERNALS.finder.close = false
     }
-
-    characters.handler()
   })
 </script>

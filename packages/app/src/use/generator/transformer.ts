@@ -124,6 +124,9 @@ export const useTransformer = () => {
         }
       }
 
+      // new characters keep the key, the older ones the translated text
+      if (['strict', 'default', 'all'].includes(target)) return target
+
       availableLocales.forEach((locale: string) => {
         if (__STOP__) return
 

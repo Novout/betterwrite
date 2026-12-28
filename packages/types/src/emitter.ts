@@ -31,6 +31,6 @@ export type Events = {
   'project-save': any
   /** the generation ended: `true` if the document was created */
   'pdf-preview-exists': boolean
-  'annotations-folder-graph-open': ProjectStateSchemaFolder
+  'schemas-folder-graph-open': ProjectStateSchemaFolder
   'characters-handler': any
 }

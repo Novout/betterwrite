@@ -32,7 +32,7 @@
   import useEmitter from '@/use/emitter'
   import { useToggle } from '@vueuse/core'
   import { ProjectStateSchemaFolder } from 'better-write-types'
-  import { onMounted } from 'vue'
+  import { onBeforeUnmount, onMounted } from 'vue'
 
   const props = defineProps<{
     folder: ProjectStateSchemaFolder
@@ -42,9 +42,10 @@
   const schemas = useSchemas()
   const [value, toggle] = useToggle(true)
 
-  onMounted(() => {
-    emitter.on('annotations-folder-graph-open', (folder) => {
-      if (folder.id === props.folder.id) value.value = true
-    })
-  })
+  const onOpen = (folder: ProjectStateSchemaFolder) => {
+    if (folder.id === props.folder.id) value.value = true
+  }
+
+  onMounted(() => emitter.on('schemas-folder-graph-open', onOpen))
+  onBeforeUnmount(() => emitter.off('schemas-folder-graph-open', onOpen))
 </script>

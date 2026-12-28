@@ -225,14 +225,6 @@ export const useDefines = () => {
   }
 
   const characters = () => {
-    const nameCase = () => {
-      return [
-        t('editor.characters.item.nameCaseStrict'),
-        t('editor.characters.item.nameCaseDefault'),
-        t('editor.characters.item.nameCaseAll'),
-      ]
-    }
-
     const names = () => {
       return [
         'Alice',
@@ -249,7 +241,7 @@ export const useDefines = () => {
       ]
     }
 
-    return { nameCase, names }
+    return { names }
   }
 
   const generator = () => {
@@ -384,7 +376,7 @@ export const useDefines = () => {
                   files: [
                     {
                       id: charactersFileId,
-                      parentId: charactersSchemaId,
+                      parentId: charactersFolderId,
                       fileName: genName,
                       milkdownData: {},
                       extra: {

@@ -1047,6 +1047,13 @@ export default {
         nameCaseStrict: 'Streng',
         nameCaseDefault: 'Standard',
         nameCaseAll: 'Frei',
+        nameCaseDescription: {
+          strict:
+            'Nur der genaue Name, mit gleicher Groß- und Kleinschreibung.',
+          default:
+            'Der ganze Name, unabhängig von der Groß- und Kleinschreibung.',
+          all: 'Der Name an jeder Stelle, auch innerhalb anderer Wörter.',
+        },
         color: 'Farbe',
         colorAlpha: 'Deckkraft',
         important: 'Überschreiben',

@@ -66,7 +66,12 @@ export const PluginSchemasSet = (
             let text = ''
 
             try {
-              text = value!.content[0]!.content[0]!.text
+              // the title can be in parts (bold, italic…)
+              text = value!.content[0]!.content.map(
+                (node: any) => node.text ?? '',
+              )
+                .join('')
+                .trim()
             } catch (e) {}
 
             // fileName reactivity
@@ -464,6 +469,17 @@ export const PluginSchemasSet = (
 
   On.externals().PluginSchemasDelete(emitter, [
     (schema: ProjectStateSchema) => {
+      const loaded = stores.PROJECT.schemaLoaded
+
+      // the open file goes with it
+      if (
+        loaded &&
+        getSchema(schema.id)?.folders.some(({ files }) =>
+          files.some(({ id }) => id === loaded),
+        )
+      )
+        reset(true)
+
       stores.PROJECT.schemas = stores.PROJECT.schemas.filter(
         ({ id }) => id !== schema.id,
       )

@@ -24,7 +24,6 @@
   ],
   "dependencies": {
     "better-write-color-converter": "^1.4.2",
-    "better-write-contenteditable-ast": "^1.4.2",
     "better-write-plugin-core": "^1.4.2",
     "better-write-types": "^1.4.2",
     "vue-demi": "latest"

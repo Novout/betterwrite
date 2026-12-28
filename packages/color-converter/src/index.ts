@@ -63,7 +63,7 @@ export const HEXToRGBA = (hex: string, alpha?: number): string => {
       'rgba(' +
       [(c >> 16) & 255, (c >> 8) & 255, c & 255].join(',') +
       ',' +
-      (alpha || '1') +
+      (alpha ?? 1) +
       ')'
     )
   }

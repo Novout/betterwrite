@@ -48,11 +48,22 @@
           <AsideGraphSchemaCharactersItem>
             <p>{{ t('editor.characters.item.nameCase') }}</p>
             <InputSelect
-              v-model="element.extra.nameCase"
-              :arr="defines.characters().nameCase()"
+              :model-value="nameCase(element.extra)"
+              :arr="NAME_CASES"
+              :label="
+                (value) => transformer.characters().nameCase(value, 'getter')
+              "
               class="bg-theme-background-opacity-1"
+              @update:model-value="element.extra.nameCase = $event"
             />
           </AsideGraphSchemaCharactersItem>
+          <p class="wb-text text-xs px-1">
+            {{
+              t(
+                `editor.characters.item.nameCaseDescription.${nameCase(element.extra)}`,
+              )
+            }}
+          </p>
           <AsideGraphSchemaCharactersItem>
             <p>{{ t('editor.characters.item.colorAlpha') }}</p>
             <InputNumber
@@ -70,6 +81,10 @@
             <p>{{ t('editor.characters.item.disabled') }}</p>
             <InputBoolean v-model="element.extra.disabled" />
           </AsideGraphSchemaCharactersItem>
+          <AsideGraphSchemaCharactersItem>
+            <p>{{ t('editor.characters.data.occurrences') }}</p>
+            <p>{{ characters.occurrences(element.extra) }}</p>
+          </AsideGraphSchemaCharactersItem>
         </div>
       </div>
     </div>
@@ -78,9 +93,14 @@
 </template>
 
 <script setup lang="ts">
-  import { ProjectStateSchemaFolder } from 'better-write-types'
+  import {
+    ProjectStateSchemaCharacterItem,
+    ProjectStateSchemaFolder,
+  } from 'better-write-types'
   import { useSchemas } from '@/use/schemas'
-  import { useDefines } from '@/use/defines'
+  import { useCharacters } from '@/use/characters'
+  import { useTransformer } from '@/use/generator/transformer'
+  import { NAME_CASES } from '@/use/tools/characters'
   import { useI18n } from 'vue-i18n'
   import { computed, watch } from 'vue'
   import { useProjectStore } from '@/store/project'
@@ -92,8 +112,12 @@
   const PROJECT = useProjectStore()
 
   const schemas = useSchemas()
-  const defines = useDefines()
+  const characters = useCharacters()
+  const transformer = useTransformer()
   const { t } = useI18n()
+
+  const nameCase = ({ nameCase }: ProjectStateSchemaCharacterItem) =>
+    transformer.characters().nameCase(nameCase, 'setter')
 
   watch(
     computed(() => props.folder.customIcon),

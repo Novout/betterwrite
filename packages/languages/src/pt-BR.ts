@@ -1045,6 +1045,11 @@ export default {
         nameCaseStrict: 'Estrito',
         nameCaseDefault: 'Padrão',
         nameCaseAll: 'Livre',
+        nameCaseDescription: {
+          strict: 'Só o nome exato, com as mesmas maiúsculas e minúsculas.',
+          default: 'O nome inteiro, em maiúsculas ou minúsculas.',
+          all: 'O nome em qualquer lugar, até dentro de outras palavras.',
+        },
         color: 'Cor',
         colorAlpha: 'Opacidade',
         important: 'Sobrescrever',

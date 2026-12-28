@@ -214,7 +214,7 @@ export const useBlockText = ({
 
     if (!insertTextAtCaret(input.value, insert.value)) return false
 
-    isSalvageable.value = true
+    onInput()
 
     return true
   }
@@ -231,7 +231,6 @@ export const useBlockText = ({
     const start = raw.v2().caret().start(_input)
 
     const inserted = onDynamicInserts(e)
-    onCharactersHandler()
 
     if (inserted) return
 
@@ -505,6 +504,8 @@ export const useBlockText = ({
 
   const onInput = () => {
     isSalvageable.value = true
+
+    onCharactersHandler()
   }
 
   const onPaste = (e: ClipboardEvent) => {
@@ -512,7 +513,7 @@ export const useBlockText = ({
       e.preventDefault()
       const text = e.clipboardData.getData('text/plain')
 
-      if (insertTextAtCaret(input.value, text)) isSalvageable.value = true
+      if (insertTextAtCaret(input.value, text)) onInput()
     }
   }
 

@@ -5,15 +5,12 @@ export const PluginHandlerSet = (
   stores: PluginTypes.PluginStores,
   hooks: PluginTypes.PluginHooks,
 ) => {
-  emitter.on('call-editor-mounted', () => {
-    // for set color in all entities with character exists
-    hooks.characters.handler()
-
-    hooks.emitter.on(
-      'characters-handler',
-      ({ index, inner }: { index: number; inner: string }) => {
-        hooks.characters.handler(index, inner)
-      },
-    )
-  })
+  // once per app: the editor mounts on every visit, and a listener registered
+  // there would pile up
+  hooks.emitter.on(
+    'characters-handler',
+    ({ index, inner }: { index: number; inner: string }) => {
+      hooks.characters.handler(index, inner)
+    },
+  )
 }
