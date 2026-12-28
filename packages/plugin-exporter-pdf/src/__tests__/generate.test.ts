@@ -216,17 +216,18 @@ describe('pdf exporter', () => {
       { type: 'paragraph', raw: '' },
       { type: 'paragraph', raw: 'end' },
     ])
-    const { content } = await run()
+    // the heading goes in a block with the space of the first lines
+    const [title, , ...content] = (await run()).content
 
-    expect(content[0].text).toBe('Tom & Jerry after')
-    expect(text(content[1])).toBe('\t\t\ta b after\n')
+    expect(title.stack[0].text).toBe('Tom & Jerry after')
+    expect(text(content[0])).toBe('\t\t\ta b after\n')
     expect(
-      content[1].text[0].text.find(({ text }: any) => text === 'b'),
+      content[0].text[0].text.find(({ text }: any) => text === 'b'),
     ).toMatchObject({ bold: true, italics: false })
     // the list comes before the empty line that follows it
-    expect(content[2].ul.map(text)).toEqual(['one\n', 'two\n'])
-    expect(content[3].style).toBe('line-break')
-    expect(text(content[4])).toContain('end')
+    expect(content[1].ul.map(text)).toEqual(['one\n', 'two\n'])
+    expect(content[2].style).toBe('line-break')
+    expect(text(content[3])).toContain('end')
   })
 
   it('keeps the list markers next to the text, one list per indent', async () => {
@@ -271,6 +272,22 @@ describe('pdf exporter', () => {
       expect(margin).toEqual([40, 10, 40, 10]),
     )
     expect(header(3, 3, {})[0].margin).toEqual([15, 5, 15, 0])
+  })
+
+  it('draws the checkbox in the color of the text', async () => {
+    const { run } = create(
+      [true, false].map((select) => ({
+        type: 'checkbox',
+        raw: 'task',
+        external: { checkbox: { select } },
+      })),
+      ({ PDF }) => (PDF.styles.paragraph.color = '#ABCDEF'),
+    )
+    const { content } = await run()
+    const marks = content.map(({ table }: any) => table.body[0][0].canvas)
+
+    expect(marks.map((mark: any) => mark.length)).toEqual([2, 1])
+    expect(marks[0].every((v: any) => v.lineColor === '#ABCDEF')).toBe(true)
   })
 
   it('leaves out only the images that can not be read', async () => {
