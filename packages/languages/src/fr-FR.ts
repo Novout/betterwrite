@@ -511,7 +511,9 @@ export default {
       },
       inserts: {
         nowOnline:
-          'Une connexion Internet a été détectée, mais les polices n’ont pas été chargées. Veuillez recharger la page.',
+          'Impossible de charger les polices Google. Le PDF utilisera la police par défaut (Roboto).',
+        fontsFallback:
+          'Certaines polices n’ont pas pu être téléchargées. Le PDF a été généré avec la police par défaut (Roboto).',
       },
       theme: {
         title: 'Utiliser le thème',

@@ -4,6 +4,9 @@ import { PluginTypes } from 'better-write-types'
 /** font of the documents when the Google Fonts are not available */
 const STANDARD = 'Roboto'
 
+/** always in the list, regardless of their popularity */
+const REQUIRED = ['Roboto', 'EB Garamond', 'Cormorant Garamond']
+
 /**
  * Fonts of the document. Google Fonts depend on the network and on the API key,
  * so any font that can't be used is replaced by the Roboto shipped with
@@ -17,6 +20,9 @@ export const createFonts = (
   const online = hooks.vueuse.core.useOnline()
   let google = true
 
+  /** fonts already asked to the API (a font that doesn't exist is asked once) */
+  const requested = new Set<string>()
+
   const isLoaded = () => Object.keys(stores.PDF.normalize ?? {}).length !== 0
 
   const isAvailable = (font: string) =>
@@ -24,21 +30,38 @@ export const createFonts = (
 
   const resolve = (font: string) => (isAvailable(font) ? font : STANDARD)
 
-  const load = async () => {
+  /**
+   * Loads the Google Fonts list. The list only has the most popular fonts, so
+   * the `used` ones (a font of the project may not be among them) are asked
+   * too. Returns `false` when the list could not be loaded.
+   */
+  const load = async (used: string[] = []) => {
+    const missing = used.filter(
+      (font) => !stores.PDF.normalize?.[font] && !requested.has(font),
+    )
+
     // don't force google fonts request
-    if (isLoaded()) return
+    if (isLoaded() && !missing.length) return true
+
+    const required = [...new Set([...REQUIRED, ...requested, ...missing])]
 
     try {
       const { normalize, names } = await get({
         key: hooks.env.googleFontsKey(),
-        maxFonts: hooks.env.googleMaxFonts(),
-        requiredFonts: ['Roboto', 'EB Garamond', 'Cormorant Garamond'],
+        maxFonts: Number(hooks.env.googleMaxFonts()),
+        requiredFonts: required,
         globalStyle: true,
       })
 
+      required.forEach((font) => requested.add(font))
+
       stores.PDF.loadFonts({ names, normalize })
+
+      return true
     } catch (err) {
       if (hooks.env.isDev()) console.warn(err)
+
+      return isLoaded()
     }
   }
 
@@ -71,13 +94,12 @@ export const createFonts = (
 
     // replaces the previous ones: pdfmake downloads every registered font
     pdfmake.setFonts(fonts)
-
-    if (online.value && used.some((font) => resolve(font) !== font))
-      hooks.toast.info(hooks.i18n.t('editor.pdf.inserts.nowOnline'))
   }
 
   /** some font of the last `register` depends on the network */
   const isRemote = (used: string[]) => [...used, STANDARD].some(isAvailable)
 
-  return { load, register, resolve, isRemote }
+  const isOnline = () => online.value
+
+  return { load, register, resolve, isRemote, isOnline }
 }

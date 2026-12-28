@@ -1222,10 +1222,22 @@ export const PluginPDFSet = (
     } catch (err) {
       if (!fonts.isRemote(used)) throw err
 
+      if (hooks.env.isDev()) console.warn(err)
+
       // a font may have failed to download: the standard one is local
       await fonts.register(used, false)
 
-      return render()
+      try {
+        const blob = await render()
+
+        // only now it is known that the fonts were the problem
+        hooks.toast.warning(hooks.i18n.t('editor.pdf.inserts.fontsFallback'))
+
+        return blob
+      } catch {
+        // not a font problem: the first error is the real one
+        throw err
+      }
     }
   }
 
@@ -1246,8 +1258,13 @@ export const PluginPDFSet = (
       stores.ABSOLUTE.load = true
 
       try {
-        await fonts.load()
+        // the text being typed (and its fonts) goes to the project first
         await hooks.storage.normalize()
+
+        const loaded = await fonts.load(getUsedFonts())
+
+        if (!loaded && fonts.isOnline())
+          hooks.toast.info(hooks.i18n.t('editor.pdf.inserts.nowOnline'))
 
         output(await build(options ?? ({} as PDFDocOptions)))
 

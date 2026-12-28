@@ -506,7 +506,9 @@ export default {
       },
       inserts: {
         nowOnline:
-          'Foi detectado que você tem conexão com a internet, mas as fontes não foram carregadas. Por favor, recarregue a página.',
+          'Não foi possível carregar as fontes do Google. O PDF será gerado com a fonte padrão (Roboto).',
+        fontsFallback:
+          'Algumas fontes não puderam ser baixadas. O PDF foi gerado com a fonte padrão (Roboto).',
       },
       theme: {
         title: 'Usar Tema',

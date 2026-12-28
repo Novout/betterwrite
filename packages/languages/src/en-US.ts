@@ -506,7 +506,9 @@ export default {
       },
       inserts: {
         nowOnline:
-          'It was detected that you have an internet connection, but the fonts were not loaded. Please reload the page.',
+          'The Google Fonts could not be loaded. The PDF will use the default font (Roboto).',
+        fontsFallback:
+          'Some fonts could not be downloaded. The PDF was generated with the default font (Roboto).',
       },
       theme: {
         title: 'Use Theme',

@@ -510,7 +510,9 @@ export default {
       },
       inserts: {
         nowOnline:
-          'Es besteht eine Internetverbindung, aber die Schriftarten wurden nicht geladen. Bitte lade die Seite neu.',
+          'Die Google Fonts konnten nicht geladen werden. Das PDF verwendet die Standardschrift (Roboto).',
+        fontsFallback:
+          'Einige Schriftarten konnten nicht heruntergeladen werden. Das PDF wurde mit der Standardschrift (Roboto) erstellt.',
       },
       theme: {
         title: 'Design verwenden',
