@@ -229,6 +229,50 @@ describe('pdf exporter', () => {
     expect(text(content[4])).toContain('end')
   })
 
+  it('keeps the list markers next to the text, one list per indent', async () => {
+    const { run } = create(
+      [
+        { type: 'list', raw: 'one' },
+        { type: 'list', raw: 'two' },
+        {
+          type: 'list',
+          raw: 'far',
+          external: { paragraph: { active: true, class: 'far' } },
+        },
+      ],
+      ({ PROJECT }) => {
+        PROJECT.templates.generators = [
+          { ...heading(), className: 'far', indent: 5 },
+        ]
+      },
+    )
+    const { content } = await run()
+
+    expect(content.map(({ ul }: any) => ul.length)).toEqual([2, 1])
+    // the sides are in the list, not in the items
+    expect(content[0].margin).toEqual([70, 0, 40, 0])
+    expect(content[1].margin).toEqual([90, 0, 40, 0])
+    expect(content[0].ul[0].margin).toEqual([0, 1, 0, 1])
+  })
+
+  it('keeps the page margins in the aligned images and in the header', async () => {
+    const size = { width: 100, height: 50 }
+    const { run } = create(
+      ['left', 'center', 'right'].map((alignment) => ({
+        type: 'image',
+        raw: PNG,
+        external: { image: { alignment, size } },
+      })),
+      ({ PDF }) => (PDF.styles.switcher.header = true),
+    )
+    const { content, header } = await run()
+
+    content.forEach(({ margin }: any) =>
+      expect(margin).toEqual([40, 10, 40, 10]),
+    )
+    expect(header(3, 3, {})[0].margin).toEqual([15, 5, 15, 0])
+  })
+
   it('leaves out only the images that can not be read', async () => {
     const image = { alignment: 'full' }
     const { run, toast } = create([

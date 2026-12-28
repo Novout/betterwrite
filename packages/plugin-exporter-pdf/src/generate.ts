@@ -32,6 +32,7 @@ export const PluginPDFSet = (
   let __LIST__: any = {
     arr: [],
     exists: false,
+    indent: 0,
   }
 
   const pdfmake = usePDF()
@@ -299,17 +300,17 @@ export const PluginPDFSet = (
       const generator = utils().getCustomStyle(entity)
       const { style: _, preserveLeadingSpaces: __, ...p } = paragraph(entity)
 
-      const indent = getIndent(entity)
-
       __LIST__.arr.push({
         ...p,
         style: generator ? 'none' : 'text',
+        // the sides are in the list: in the item they would leave its marker
+        // behind, at the edge of the page
         margin: [
-          base().pageMargins[0] + indent * 10,
+          0,
           generator
             ? generator.margin.top
             : stores.PDF.styles.paragraph.margin.top,
-          base().pageMargins[2],
+          0,
           generator
             ? generator.margin.bottom
             : stores.PDF.styles.paragraph.margin.bottom,
@@ -317,6 +318,7 @@ export const PluginPDFSet = (
       })
 
       __LIST__.exists = true
+      __LIST__.indent = getIndent(entity)
     }
 
     const checkbox = async (entity: Entity) => {
@@ -427,13 +429,7 @@ export const PluginPDFSet = (
         width: size.width * scale,
         height: size.height * scale,
         alignment,
-        // pdfmake also counts the margins in the width used to align
-        margin:
-          alignment === 'center'
-            ? [0, 10]
-            : alignment === 'right'
-              ? [right, 10, 0, 10]
-              : margin,
+        margin,
       }
     }
 
@@ -554,7 +550,7 @@ export const PluginPDFSet = (
         ? options.chapters.filter((c) => c.select).map((c) => c.page)
         : stores.PROJECT.chapters
 
-      __LIST__ = { arr: [], exists: false }
+      __LIST__ = { arr: [], exists: false, indent: 0 }
 
       if (hooks.project.isCreativeProject()) {
         stores.PDF.styles.switcher.cover
@@ -565,11 +561,20 @@ export const PluginPDFSet = (
       }
 
       const onGenerateList = (entity?: Entity) => {
-        if (__LIST__.exists && entity?.type !== 'list') {
+        if (
+          __LIST__.exists &&
+          (entity?.type !== 'list' || getIndent(entity) !== __LIST__.indent)
+        ) {
           arr.push({
             // same marker of the editor and of the other exports
             ul: __LIST__.arr,
             style: 'text',
+            margin: [
+              base().pageMargins[0] + __LIST__.indent * 10,
+              0,
+              base().pageMargins[2],
+              0,
+            ],
           })
 
           __LIST__.exists = false
@@ -1091,6 +1096,7 @@ export const PluginPDFSet = (
               return [
                 {
                   text: header().text(currentPage, pageCount, pageSize),
+                  margin: [15, 5, 15, 0],
                   fontSize: stores.PDF.styles.base.header.textSize,
                   font: fonts.resolve(stores.PDF.styles.base.header.fontFamily),
                   decoration: 'underline',
