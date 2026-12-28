@@ -1,6 +1,7 @@
 {
   "name": "better-write-app",
   "version": "1.4.2",
+  "private": true,
   "repository": "https://github.com/Novout/betterwrite",
   "description": "A Creative Word Processor",
   "author": {
